@@ -43,7 +43,7 @@ function Conversation({room,c}:{room:Room,c:CircleView}){
  <p>{n.body}</p></article>):<button className="link tiny" onClick={()=>note("¿Les va el jueves a las 11, hora de Buenos Aires?")}>Sugerir un horario</button>}</div>
  <form onSubmit={async e=>{e.preventDefault();if(await act({op:"note",body:text,circle:c.id},"Mensaje compartido en el círculo.")){note("");requestAnimationFrame(()=>{notes.current?.scrollTo(0,notes.current.scrollHeight)})}}}>
  <label className="sr-only" htmlFor="nota">Mensaje para el círculo</label>
- <textarea id="nota" maxLength={260} placeholder="Escribí un mensaje…" value={text} rows={2} onChange={e=>note(e.target.value)}/>
+ <textarea id="nota" maxLength={260} placeholder="Escribí un mensaje…" value={text} rows={2} onChange={e=>note(e.target.value)} onKeyDown={e=>{if(e.key==="Enter"&&!e.shiftKey&&!e.nativeEvent.isComposing&&text.trim()&&!busy){e.preventDefault();e.currentTarget.form?.requestSubmit()}}}/>
  <button className="soft wide" disabled={busy||!text.trim()}><MessageCircle/>Compartir en el círculo</button></form>
  </section>
 }

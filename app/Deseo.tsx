@@ -4,16 +4,55 @@ import {
   ArrowRight,
   ArrowUp,
   Check,
+  CircleHelp,
+  FlaskConical,
   LockKeyhole,
+  Pencil,
+  Plus,
   RefreshCw,
   Sparkles,
   Stars,
+  Trash2,
   UsersRound,
+  X,
 } from "lucide-react";
 import { Count, useBrindis } from "./shared";
 import { Estela } from "./Cielo";
 import { createAlias } from "./Dialogs";
 import type { CircleView } from "../lib/service";
+
+const starterIdeas = [
+  "Hablar inglés en las calls",
+  "Armar una huerta en el balcón",
+  "Salir a correr 5k",
+] as const;
+
+const testCases = [
+  {
+    id: "match",
+    label: "1. Ya existe círculo",
+    hint: "Recomienda «Café en inglés»",
+    body: "Dejar de trabarme cuando hablo en inglés",
+  },
+  {
+    id: "topic-new",
+    label: "2. Tema sin círculo",
+    hint: "Ofrece crear «Tocar la guitarra»",
+    body: "Aprender a tocar la guitarra con amigos",
+  },
+  {
+    id: "private",
+    label: "3. Sin coincidencia",
+    hint: "Guarda en privado sin inventar",
+    body: "Quiero volar un barrilete en la costanera",
+  },
+  {
+    id: "false-positive",
+    label: "4. Evitar falso positivo",
+    hint: "«Budín inglés» no va a inglés",
+    body: "Hacer un budín inglés con confianza",
+  },
+] as const;
 
 function Sumarse({ circle: c, solo }: { circle: CircleView; solo: () => void }) {
   const { busy, act } = useBrindis();
@@ -88,14 +127,26 @@ type Editor = {
   value: string;
   type: (s: string) => void;
   problem: ReactNode;
+  replay?: () => void;
+  tester?: boolean;
 };
 
-export function Deseo({ result, select, reset, value, type, problem }: Editor) {
-  const { data, act, busy, go } = useBrindis();
+export function Deseo({
+  result,
+  select,
+  reset,
+  value,
+  type,
+  problem,
+  replay,
+  tester = false,
+}: Editor) {
+  const { data, act, busy, go, show } = useBrindis();
   const field = useRef<HTMLTextAreaElement>(null);
   const [joining, join] = useState(false);
   const [saving, save] = useState(false);
   const [draft, setDraft] = useState("");
+  const [labOpen, setLabOpen] = useState(false);
 
   const w = data.wishes.find((item) => item.id === result);
   const topic =
@@ -120,11 +171,12 @@ export function Deseo({ result, select, reset, value, type, problem }: Editor) {
     }
   }, [value, joining]);
 
-  async function submit() {
-    if (!ready || saving) return;
-    const text = value.trim().replace(/\s+/g, " ");
+  async function submitText(raw: string) {
+    const text = raw.trim().replace(/\s+/g, " ");
+    if (text.length < 3 || busy || saving) return;
     setDraft(text);
     save(true);
+    join(false);
     const ok = await act({ op: "add", body: text });
     save(false);
     setDraft("");
@@ -135,6 +187,8 @@ export function Deseo({ result, select, reset, value, type, problem }: Editor) {
   }
 
   const recent = data.wishes.slice(0, 3);
+  const canCreateCatalog = !!w && w.safe && !!topic && !c && !topic.id.startsWith("private-");
+  const canCreateCustom = !!w && w.safe && !c && (!topic || topic.id.startsWith("private-"));
 
   return (
     <div className="studio">
@@ -164,6 +218,26 @@ export function Deseo({ result, select, reset, value, type, problem }: Editor) {
                   <Check aria-hidden /> Deseo guardado en privado
                 </span>
                 {c.demo && <span className="fiction-tag">Ejemplo ficticio</span>}
+                <div className="card-tools">
+                  <button
+                    type="button"
+                    className="card-icon"
+                    title="Editar deseo"
+                    aria-label="Editar este deseo"
+                    onClick={() => show({ kind: "edit", wish: w })}
+                  >
+                    <Pencil aria-hidden />
+                  </button>
+                  <button
+                    type="button"
+                    className="card-icon"
+                    title="Eliminar deseo"
+                    aria-label="Eliminar este deseo"
+                    onClick={() => show({ kind: "remove", wish: w })}
+                  >
+                    <Trash2 aria-hidden />
+                  </button>
+                </div>
               </div>
               <p className="saved-wish">“{w.body}”</p>
               <div className="match-divider" aria-hidden="true" />
@@ -194,15 +268,57 @@ export function Deseo({ result, select, reset, value, type, problem }: Editor) {
                 <span className="status-pill ok-pill">
                   <LockKeyhole aria-hidden /> Guardado en privado
                 </span>
+                <div className="card-tools">
+                  <button
+                    type="button"
+                    className="card-icon"
+                    title="Editar deseo"
+                    aria-label="Editar este deseo"
+                    onClick={() => show({ kind: "edit", wish: w })}
+                  >
+                    <Pencil aria-hidden />
+                  </button>
+                  <button
+                    type="button"
+                    className="card-icon"
+                    title="Eliminar deseo"
+                    aria-label="Eliminar este deseo"
+                    onClick={() => show({ kind: "remove", wish: w })}
+                  >
+                    <Trash2 aria-hidden />
+                  </button>
+                </div>
               </div>
               <p className="saved-wish">“{w.body}”</p>
               <h1 className="result-title">Tu deseo quedó guardado en privado</h1>
               <p className="why">
-                {w.safe
-                  ? "Por ahora no hay un círculo afín. Solo vos podés verlo, sin forzar ninguna coincidencia."
-                  : "Solo vos podés verlo. Para cuidarte, evitá incluir contactos o datos sensibles."}
+                {!w.safe
+                  ? "Solo vos podés verlo. Para cuidarte, evitá incluir contactos o datos sensibles."
+                  : canCreateCatalog
+                    ? `Todavía no hay un círculo para «${topic.name}». Quedó guardado solo para vos, sin forzar coincidencias.`
+                    : "Por ahora no hay un círculo afín. Solo vos podés verlo, sin forzar ninguna coincidencia."}
               </p>
               <div className="duo">
+                {canCreateCatalog && (
+                  <button
+                    className="gold"
+                    type="button"
+                    disabled={busy}
+                    onClick={() => show({ kind: "create", topic: topic.id })}
+                  >
+                    <Plus aria-hidden /> Crear círculo de {topic.name}
+                  </button>
+                )}
+                {canCreateCustom && (
+                  <button
+                    className="gold"
+                    type="button"
+                    disabled={busy}
+                    onClick={() => show({ kind: "create", topic: "new" })}
+                  >
+                    <Plus aria-hidden /> Crear un círculo nuevo
+                  </button>
+                )}
                 <button className="free" type="button" disabled={busy} onClick={solo}>
                   Escribir otro deseo
                 </button>
@@ -215,11 +331,92 @@ export function Deseo({ result, select, reset, value, type, problem }: Editor) {
                 ¿Qué deseás <em>para 2027?</em>
               </h1>
               <p className="lead">
-                Escribilo en privado. Si hay un círculo afín, te lo mostramos acá mismo.
+                Escribilo en privado. Si ya existe un círculo afín, te lo recomendamos acá mismo.
               </p>
+              {data.wishes.length === 0 && (
+                <div className="starter-chips" aria-label="Ideas de ejemplo">
+                  {starterIdeas.map((idea) => (
+                    <button
+                      type="button"
+                      key={idea}
+                      className="starter-chip"
+                      onClick={() => {
+                        type(idea);
+                        requestAnimationFrame(() => field.current?.focus());
+                      }}
+                    >
+                      {idea}
+                    </button>
+                  ))}
+                </div>
+              )}
             </div>
           )}
         </div>
+
+        {tester && !(c && joining) && (
+          <div className="lab-wrap">
+            {!labOpen ? (
+              <div className="lab-triggers">
+                <button
+                  type="button"
+                  className="lab-toggle"
+                  onClick={() => setLabOpen(true)}
+                >
+                  <FlaskConical aria-hidden /> Probar cómo funciona
+                </button>
+                {replay && (
+                  <button type="button" className="lab-toggle" onClick={replay}>
+                    <CircleHelp aria-hidden /> Ver tutorial animado
+                  </button>
+                )}
+              </div>
+            ) : (
+              <section className="lab-panel" aria-label="Banco de pruebas de Brindis">
+                <div className="lab-head">
+                  <span>
+                    <FlaskConical aria-hidden /> Banco de pruebas · Ejemplos ficticios
+                  </span>
+                  <div className="lab-head-actions">
+                    {replay && (
+                      <button type="button" className="lab-mini" onClick={replay}>
+                        Ver tutorial
+                      </button>
+                    )}
+                    <button
+                      type="button"
+                      className="card-icon"
+                      aria-label="Cerrar banco de pruebas"
+                      onClick={() => setLabOpen(false)}
+                    >
+                      <X aria-hidden />
+                    </button>
+                  </div>
+                </div>
+                <div className="lab-grid">
+                  {testCases.map((tc) => (
+                    <button
+                      key={tc.id}
+                      type="button"
+                      className="lab-case"
+                      disabled={busy || saving}
+                      onClick={() => {
+                        type(tc.body);
+                        setLabOpen(false);
+                        requestAnimationFrame(() => field.current?.focus());
+                      }}
+                    >
+                      <strong>{tc.label}</strong>
+                      <span>“{tc.body}”</span>
+                      <small>{tc.hint}</small>
+                    </button>
+                  ))}
+                </div>
+              </section>
+            )}
+          </div>
+        )}
+
         {problem}
       </div>
 
@@ -269,7 +466,7 @@ export function Deseo({ result, select, reset, value, type, problem }: Editor) {
           className={"pen" + (saving ? " saving" : "")}
           onSubmit={(e) => {
             e.preventDefault();
-            void submit();
+            void submitText(value);
           }}
         >
           <div className="ink">
@@ -294,7 +491,7 @@ export function Deseo({ result, select, reset, value, type, problem }: Editor) {
               onKeyDown={(e) => {
                 if (e.key === "Enter" && !e.shiftKey && !e.nativeEvent.isComposing) {
                   e.preventDefault();
-                  void submit();
+                  void submitText(value);
                 }
               }}
             />

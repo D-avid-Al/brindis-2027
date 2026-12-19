@@ -176,21 +176,21 @@ const scenes = [
     detail: "Contalo con tus palabras en el campo de abajo. Solo vos podés verlo.",
   },
   {
-    overline: "Paso 2 de 3 · Si hay coincidencia",
-    title: "Elegís si sumarte a un círculo",
-    detail: "Si encontramos un círculo afín, te contamos en una frase por qué y vos decidís.",
+    overline: "Paso 2 de 3 · Si ya existe un círculo",
+    title: "Te lo recomendamos y vos elegís",
+    detail: "Si hay un círculo parecido, te explicamos en una frase por qué y decidís si sumarte.",
   },
   {
-    overline: "Paso 3 de 3 · Si no hay coincidencia",
-    title: "Queda guardado en privado",
-    detail: "No inventamos coincidencias ni forzamos grupos: tu deseo queda solo para vos.",
+    overline: "Paso 3 de 3 · Si no existe todavía",
+    title: "Queda en privado (o lo creás)",
+    detail: "No inventamos coincidencias: queda guardado solo para vos, y si querés podés crear un círculo.",
   },
 ] as const;
 
 function GuideMock({ index }: { index: number }) {
   if (index === 0) {
     return (
-      <div className="guide-mock" aria-label="Ejemplo ficticio de cómo escribir un deseo">
+      <div className="guide-mock anim-step" aria-label="Ejemplo ficticio de cómo escribir un deseo">
         <div className="guide-mock-top">
           <span className="fiction-tag">Ejemplo ficticio</span>
           <span className="guide-chip subtle">
@@ -199,8 +199,8 @@ function GuideMock({ index }: { index: number }) {
         </div>
         <div className="mock-input" aria-hidden="true">
           <Stars />
-          <span>“Quiero soltarme hablando inglés”</span>
-          <span className="mock-send">
+          <span className="mock-typing">“Quiero soltarme hablando inglés”</span>
+          <span className="mock-send mock-send-pulse">
             <ArrowUp />
           </span>
         </div>
@@ -209,7 +209,7 @@ function GuideMock({ index }: { index: number }) {
   }
   if (index === 1) {
     return (
-      <div className="guide-mock" aria-label="Ejemplo ficticio cuando hay un círculo afín">
+      <div className="guide-mock anim-step" aria-label="Ejemplo ficticio cuando hay un círculo afín">
         <div className="guide-mock-top">
           <span className="fiction-tag">Ejemplo ficticio</span>
           <span className="guide-chip match">
@@ -228,16 +228,16 @@ function GuideMock({ index }: { index: number }) {
     );
   }
   return (
-    <div className="guide-mock" aria-label="Ejemplo ficticio cuando no hay coincidencia">
+    <div className="guide-mock anim-step" aria-label="Ejemplo ficticio cuando no hay coincidencia">
       <div className="guide-mock-top">
         <span className="fiction-tag">Ejemplo ficticio</span>
         <span className="guide-chip subtle">
-          <Check aria-hidden /> Guardado
+          <Check aria-hidden /> Guardado en privado
         </span>
       </div>
       <p className="mock-quote">“Quiero volar un barrilete en la costanera”</p>
       <p className="mock-reason">
-        Por ahora no hay un círculo afín. Tu deseo quedó guardado en privado solo para vos.
+        Por ahora no hay un círculo afín. Quedó guardado en privado, y si querés podés crear uno nuevo.
       </p>
     </div>
   );

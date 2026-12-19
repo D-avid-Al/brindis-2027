@@ -452,6 +452,11 @@ export default function Brindis({tester=false}:{tester?:boolean}) {
                 value={value}
                 type={type}
                 result={result}
+                tester={tester}
+                replay={() => {
+                  stageTo("tutorial");
+                  focusStage();
+                }}
                 select={(id) => {
                   warn("");
                   resultTo(id);
