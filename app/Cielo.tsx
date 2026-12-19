@@ -1,7 +1,8 @@
 "use client";
-import { useEffect, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { ArrowLeft, ArrowRight, ArrowUp, Check, LockKeyhole, Sparkles, Stars, X } from "lucide-react";
-import { countdown, midnight } from "../lib/time";
+import { useReloj } from "./reloj";
+import { Cierre } from "./Cierre";
 
 // Tipografía escultórica y luminosa para el 2027.
 function Year() {
@@ -40,23 +41,26 @@ function Year() {
 export function Portada({
   enter,
   leaving = false,
+  tester = false,
 }: {
   enter: () => void;
   leaving?: boolean;
+  tester?: boolean;
 }) {
-  const [now, set] = useState(0);
-  useEffect(() => {
-    const tick = () => set(Date.now());
-    tick();
-    const clock = setInterval(tick, 1000);
-    document.addEventListener("visibilitychange", tick);
-    return () => {
-      clearInterval(clock);
-      document.removeEventListener("visibilitychange", tick);
-    };
-  }, []);
-
-  const units = countdown(now);
+  const {value: units, started, unavailable} = useReloj();
+  const [scene,setScene]=useState<{mode:"test"|"live";early:boolean;id:number}|null>(null);
+  const seq=useRef(0),exhibited=useRef(false),anticipated=useRef(false);
+  useEffect(()=>{
+   if(started&&!exhibited.current){
+    exhibited.current=true;
+    setScene(p=>p??{mode:"live",early:false,id:++seq.current});
+   }else if(!started&&!anticipated.current&&units&&units[0]===0&&units[1]===0&&units[2]===0&&units[3]<=3){
+    anticipated.current=true;
+    setScene(p=>p??{mode:"live",early:true,id:++seq.current});
+   }
+  },[started,units]);
+  if(scene&&!leaving)return <Cierre key={scene.id} mode={scene.mode} early={scene.early} started={started} enter={enter}
+   back={()=>setScene(null)} replay={()=>setScene(p=>p?{...p,early:false,id:++seq.current}:p)}/>;
   const labels = ["Días", "Horas", "Min", "Seg"];
 
   return (
@@ -65,37 +69,19 @@ export function Portada({
       aria-label="Año Nuevo en Buenos Aires"
     >
       <Year />
-      {now >= midnight ? (
-        <p className="feliz" role="status">
-          ¡Feliz Año Nuevo!
-        </p>
-      ) : (
-        <div
-          className="reloj-shell"
-          role="timer"
-          aria-live="off"
-          aria-label="Cuenta regresiva al 1 de enero de 2027 a las 00 en Buenos Aires"
-        >
-          <div className="reloj">
-            {units.map((value, i) => (
-              <div className="reloj-unit" key={i}>
-                <strong>{now ? String(value).padStart(2, "0") : "––"}</strong>
-                <small>{labels[i]}</small>
-              </div>
-            ))}
-          </div>
-          <p className="ciudad">
-            <span className="pulse-dot" aria-hidden="true" />
-            Buenos Aires, Argentina · Medianoche
-          </p>
-        </div>
-      )}
+      <div className="reloj-shell" role="timer" aria-live="off" aria-label="Cuenta regresiva al Año Nuevo de Buenos Aires">
+       <div className="reloj">
+        {labels.map((label,i)=><div className="reloj-unit" key={label}><strong>{units?String(units[i]).padStart(2,"0"):"––"}</strong><small>{label}</small></div>)}
+       </div>
+       <p className="ciudad"><span className="pulse-dot" aria-hidden="true"/>{unavailable?"Reconectando con el reloj…":"Buenos Aires · Medianoche"}</p>
+      </div>
       <button className="enter" onClick={enter} disabled={leaving}>
         <span className="enter-label">Entrar</span>
         <span className="enter-icon" aria-hidden="true">
           <ArrowRight />
         </span>
       </button>
+      {tester&&<button type="button" className="cierre-tester" onClick={()=>setScene({mode:"test",early:false,id:++seq.current})}>Probar medianoche</button>}
     </section>
   );
 }

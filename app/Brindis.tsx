@@ -19,6 +19,7 @@ import { CircleRoom } from "./CircleRoom";
 import { Dialogs } from "./Dialogs";
 import { Portada, Guia } from "./Cielo";
 import Fireworks from "./Fireworks";
+import Trafico from "./Trafico";
 import { Deseo } from "./Deseo";
 
 type Stage = "cover" | "tutorial" | "app";
@@ -130,7 +131,7 @@ function Top({ replay, cover }: { replay: () => void; cover: () => void }) {
   );
 }
 
-export default function Brindis() {
+export default function Brindis({tester=false}:{tester?:boolean}) {
   const [stage, stageTo] = useState<Stage>("cover");
   const [leavingCover, setLeavingCover] = useState(false);
   const [fadingPyro, setFadingPyro] = useState(false);
@@ -399,11 +400,12 @@ export default function Brindis() {
       {primary ? (
         <>
           <div className="sky" aria-hidden="true">
-            <img src="/avenida.webp" alt="" width="2560" height="1440" fetchPriority="high" />
+            <img className={stage==="cover"?"portada-ciudad":undefined} src={stage==="cover"?"/brindis-ciudad-oficina.webp":"/avenida.webp"} alt="" width={stage==="cover"?1536:2560} height={stage==="cover"?1024:1440} fetchPriority="high" />
+            {stage==="cover"&&<Trafico/>}
             <Fireworks active={stage === "cover" && !leavingCover} fading={fadingPyro} />
           </div>
           {stage === "cover" ? (
-            <Portada enter={enter} leaving={leavingCover} />
+            <Portada enter={enter} leaving={leavingCover} tester={tester} />
           ) : stage === "tutorial" ? (
             <Guia finish={finish} />
           ) : ctx ? (

@@ -284,3 +284,42 @@ body:has(.cinema){background:#090e24}
  .cinema .opening.leaving{transform:none}
  .cinema:not(.cover) .sky img,.cinema.transitioning .sky img{transform:scale(1.008)}
 }
+
+/* Integración Brindis: ciudad, animación y fuegos mantienen capas independientes. */
+.sky > img.portada-ciudad {object-position:center bottom;transform:none}
+.sky .tránsito-portada {pointer-events:none;position:absolute;inset:0;width:100%;height:100%;mix-blend-mode:screen;opacity:.88}
+.cinema .opening .reloj-shell{max-width:min(94vw,38rem);border:0;background:none;box-shadow:none;backdrop-filter:none;padding:0}
+.cinema .opening .reloj-unit{padding-inline:clamp(.64rem,2.5vw,1.75rem)}
+.cinema .opening .reloj-unit strong{font:400 clamp(1.65rem,5vw,3.55rem)/1.02 var(--display);letter-spacing:0}
+.cinema .opening .reloj-unit+.reloj-unit:before{top:21%;bottom:auto;width:3px;height:3px;border-radius:50%;background:#f9e6c390;box-shadow:0 .59rem #f9e6c390}
+.cinema .opening .ciudad{border:0;padding-top:.45rem}
+.cierre-tester,.cierre-controls button{min-height:46px;border:1px solid #fff1d970;border-radius:100px;padding:.6rem .92rem;background:#180d2ad9;color:#fff1d9;font-size:.75rem}
+.cinema .cierre-tester,.cierre-controls{position:absolute;bottom:max(.85rem,env(safe-area-inset-bottom));left:max(.85rem,env(safe-area-inset-left));z-index:5}
+.cierre{position:relative;isolation:isolate;grid-area:1/1;min-height:100dvh;width:100%;max-width:100%;display:grid;place-items:center;overflow:hidden;color:#fff1d9}
+.cierre :is(.cierre-carretera,.cierre-recap-asset,.cierre-recap-shade){position:absolute;inset:0;width:100%;height:100%;pointer-events:none;z-index:-1}
+.cierre-carretera{background:linear-gradient(#12081dbe,transparent 56%,#110920af),url("/avenida-hiperlapso.webp") 63% 61%/cover no-repeat;transform-origin:67% 60%;animation:cierre-in 3s cubic-bezier(.56,.04,.93,.76) both}
+.cierre-count{text-align:center;padding-bottom:10dvh}
+.cierre-count p,.cierre-recap-copy p,.cierre-saludo>p{font:650 clamp(.62rem,1.6vw,.82rem)/1.3 var(--ui);letter-spacing:.21em;color:#e1f7ab}
+.cierre-count strong{display:block;font:500 clamp(9rem,33vmin,18rem)/.87 var(--display);text-shadow:0 2px 44px #130a25b2;animation:cierre-beat .85s cubic-bezier(.08,.6,.3,1) both}
+.cierre-montaje {background:#241034}
+.cierre-recap-shade{background:linear-gradient(0deg,#12091ee8,transparent 62%),linear-gradient(#1b0b3450,transparent)}
+.cierre-recap-copy{align-self:end;justify-self:start;width:min(86vw,62rem);margin:0 max(6vw,1.5rem) max(12dvh,5rem)}
+.cierre-recap-copy h2{font:500 clamp(2.5rem,9vw,5.8rem)/.98 var(--display);letter-spacing:-.04em;margin-top:.55rem;animation:cierre-ria .26s both}
+.cierre-progress{height:2px;background:#fff1d963;width:min(48vw,13rem);margin-top:1.15rem;border-radius:4px;overflow:hidden}
+.cierre-progress::after{content:"";background:#c7ef74;display:block;height:100%;transform-origin:left;animation:cierre-fill 3s linear both}
+.cierre-final{background:radial-gradient(ellipse at 50% 52%,#170b2acb 1%,#170b2a62 49%,transparent 83%)}
+.cierre-saludo{width:min(90vw,56rem);text-align:center;padding:.75rem 0 4.7rem;text-shadow:0 2px 25px #0e081e;animation:cierre-ria 1s ease-out both}
+.cierre-ano{font:700 clamp(5.5rem,min(23vw,30dvh),16rem)/.93 var(--hero);letter-spacing:-.064em;margin:.35rem 0 .21rem;color:#fff4dc;text-shadow:0 2px 42px #874e775c;animation:cierre-reveal 1.25s cubic-bezier(.16,.8,.24,1) both}
+.cierre-saludo h2{font:500 clamp(1.6rem,5.6vw,3.6rem)/1 var(--display);text-wrap:balance}
+.cierre-saludo .gold{margin:1.15rem 0 .65rem}
+.cierre-fuentes{min-height:39px!important;margin:auto;display:block!important;color:#ffefd1db;text-decoration:underline;text-underline-offset:.2rem;font-size:.74rem!important}
+.cierre-fuentes-lista{display:grid;gap:.44rem;width:min(92%,29rem);max-height:25dvh;overflow:auto;margin:0 auto;padding:.73rem 1rem;background:#170e2bea;border-radius:13px;font-size:.8rem}
+.cierre-fuentes-lista a{color:#def8ad;text-underline-offset:.14em}
+.cierre-controls{display:flex;flex-wrap:wrap;gap:.5rem}
+@media(max-width:700px) and (orientation:portrait){.sky>img.portada-ciudad{object-fit:contain;object-position:center bottom}.cover .sky{background:linear-gradient(#1d0a2c 68%,#250c37)}.cierre-carretera{background-position:68% 57%;transform-origin:61% 60%}}
+@media(prefers-reduced-motion:reduce){.sky .tránsito-portada{display:none}.cierre *,.cierre *::after{animation:none!important;transition:none!important}}
+@keyframes cierre-in{from{transform:scale(1.005)}to{transform:scale(1.78)}}
+@keyframes cierre-beat{from{opacity:.35;scale:.82}to{opacity:1;scale:1.04}}
+@keyframes cierre-fill{from{scale:0 1}to{scale:1 1}}
+@keyframes cierre-ria{from{opacity:.24;transform:translateY(.65rem)}to{opacity:1;transform:none}}
+@keyframes cierre-reveal{from{opacity:0;scale:.82}to{opacity:1;scale:1}}
