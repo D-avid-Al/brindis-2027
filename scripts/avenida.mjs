@@ -13,16 +13,18 @@ const add=s=>parts.push(s), rect=(x,y,w,h,c,a=1)=>add('<rect x="'+x+'" y="'+y+'"
 const grad=(name,colors)=>'<linearGradient id="'+name+'" x2="0%" y2="100%">'+colors.map(([p,c,o=1])=>'<stop offset="'+p+'%" stop-color="'+c+'" stop-opacity="'+o+'"/>').join('')+'</linearGradient>';
 const glow=(name,c,a)=>'<radialGradient id="'+name+'"><stop stop-color="'+c+'" stop-opacity="'+a+'"/><stop offset=".33" stop-color="'+c+'" stop-opacity="'+a*.44+'"/><stop offset="1" stop-color="'+c+'" stop-opacity="0"/></radialGradient>';
 add('<svg xmlns="http://www.w3.org/2000/svg" width="2560" height="1440" viewBox="0 0 1920 1080"><defs>'+
- grad("night",[[0,"#040717"],[24,"#101436"],[43,"#292650"],[53,"#503567"],[62,"#9e526a"],[70,"#fb9978"],[99,"#261930"]])+
+ grad("night",[[0,"#050618"],[22,"#121038"],[42,"#2d1d57"],[54,"#52326e"],[63,"#9a4f6d"],[71,"#f89778"],[99,"#241730"]])+
  grad("dusk",[[0,"#c75c7b",0],[43,"#e18791",.17],[100,"#ac4d77",.45]])+
  grad("glass",[[0,"#332341"],[60,"#201e36"],[100,"#14172a"]])+
+ grad("telusFacade",[[0,"#36215c"],[38,"#271946"],[100,"#16122c"]])+
+ grad("telusGlass",[[0,"#5b3896",.35],[50,"#342059",.18],[100,"#130f26",.45]])+
  grad("light",[[0,"#d38f60"],[36,"#fff3c0"],[78,"#fff2d3"],[100,"#ffc876"]])+
  grad("edge",[[0,"#f6daac"],[40,"#da9470"],[100,"#9d5260"]])+
  grad("asphalt",[[0,"#854362"],[58,"#402842"],[100,"#151426"]])+
  grad("shadow",[[0,"#0e0b21",0],[46,"#120f23",.06],[100,"#050817",.82]])+
  grad("front",[[0,"#62404e"],[40,"#39253a"],[100,"#130f22"]])+
  grad("roof",[[0,"#35263c"],[100,"#100e22"]])+
- glow("gold","#ffaf44",.65)+glow("red","#fe4461",.68)+glow("purple","#845eec",.22)+glow("mist","#f39076",.55)+glow("beam","#ffe19b",.4)+
+ glow("gold","#ffaf44",.65)+glow("red","#fe4461",.68)+glow("purple","#7a44d6",.28)+glow("telusGreen","#78e028",.48)+glow("telusViolet","#9457eb",.42)+glow("mist","#f39076",.55)+glow("beam","#ffe19b",.4)+
  '<linearGradient id="dome"><stop stop-color="#191424"/><stop offset=".62" stop-color="#47314b"/><stop offset="1" stop-color="#8c5055"/></linearGradient></defs>');
 rect(0,0,1920,1080,"url(#night)");
 add('<ellipse cx="1450" cy="385" rx="720" ry="510" fill="url(#purple)"/><ellipse cx="1490" cy="700" rx="1060" ry="142" fill="url(#mist)"/>');
@@ -60,6 +62,45 @@ function buildings(base,w0,hi,palette,density){
 buildings(748,32,144,["#684163","#744465","#514065","#614462"],.34);
 rect(0,550,1920,210,"url(#dusk)");
 buildings(806,49,164,["#3b2b4a","#473354","#352b49","#4b364b","#533853"],.32);
+// Oficina de TELUS en el horizonte de Buenos Aires, detrás de los edificios del plano medio
+(function telusTower(){
+ const tx=1052,ty=556,tw=112,th=274;
+ // Halo arquitectónico sutil en paleta TELUS detrás de la torre
+ circle(tx+tw*.5,ty+36,125,"url(#telusViolet)",.34);
+ circle(tx+tw*.62,ty+16,58,"url(#telusGreen)",.22);
+ // Corona escalonada y cuerpo de vidrio moderno
+ rect(tx+14,ty-18,tw-28,20,"#2a1b4b");
+ rect(tx+14,ty-18,16,20,"#120e24",.45);
+ rect(tx,ty,tw,th,"url(#telusFacade)");
+ rect(tx,ty,22,th,"#0b0a1f",.44);
+ rect(tx+22,ty,tw-22,th,"url(#telusGlass)");
+ // Borde superior luminoso con acento verde y violeta TELUS
+ rect(tx,ty,tw,2.4,"#a474f0",.9);
+ rect(tx+14,ty-18,tw-28,2.2,"#8ce63b",.92);
+ // Filas de ventanas de oficinas iluminadas
+ const floors=18,fh=12;
+ for(let f=0;f<floors;f++){
+  const wy=ty+28+f*fh;
+  rect(tx+22,wy-2,tw-24,1,"#7852b8",.24);
+  for(let col=0;col<7;col++){
+   const wx=tx+27+col*11.5;
+   const lit=rnd();
+   const wc=lit<.42?choose(["#ffe3a8","#ffd28a","#fff4d8"]):lit<.58?choose(["#cbb2ff","#a785f0","#c2f58c"]):"#131028";
+   rect(wx,wy,8,5.5,wc,lit<.58?.72+rnd()*.24:.55);
+  }
+ }
+ // Cartel luminoso TELUS en lo alto de la torre (visible detrás de edificios)
+ rect(tx+18,ty+4,tw-36,17,"#1b1133",.88);
+ rect(tx+18,ty+20,tw-36,1.6,"#7de02b",.9);
+ add('<text x="'+(tx+tw*.5+2)+'" y="'+(ty+16.5)+'" text-anchor="middle" font-family="Segoe UI, Arial, sans-serif" font-size="13.5" font-weight="800" letter-spacing="2.4" fill="#f7f4ff">TELUS</text>');
+ // Pequeña hoja/destello verde TELUS junto al cartel
+ circle(tx+tw-23,ty+11.5,2.6,"#8ce63b",.98);
+ circle(tx+tw-23,ty+11.5,9,"url(#telusGreen)",.62);
+ // Antena con luz superior
+ line("M"+(tx+tw*.5)+" "+(ty-18)+" V"+(ty-48),"#4f3478",1.8);
+ circle(tx+tw*.5,ty-49,2,"#9be647",.95);
+ circle(tx+tw*.5,ty-49,12,"url(#telusGreen)",.45);
+})();
 for(let i=0;i<1600;i++)circle(1920*rnd(),727+rnd()*85,.45+rnd()*1.15,choose(warm),.2+rnd()*.8);
 buildings(875,76,185,["#211d36","#29203d","#362443","#291d35","#422b3f"],.32);
 rect(0,854,1920,226,"#171423");
