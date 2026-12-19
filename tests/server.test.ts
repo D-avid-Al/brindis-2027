@@ -98,3 +98,24 @@ test("Una actividad en disputa o una intención negada queda sin asignar",async(
  for(const body of ["No quiero fabricar velas de soja","Crear velas de soja o tejer tapices","Comprar una maceta para tomates","Mejorar mis conocimientos","Quiero cocinar con tomates"])await a.mutate({op:"add",body});
  assert.ok((await a.snapshot()).wishes.every(w=>!w.topic));
 });
+
+test("Reprogramar un paso conserva responsable y permisos del círculo",async()=>{
+ const {a,b,actor}=world();
+ await a.mutate(join);
+ await a.mutate({op:"step",circle:"cafe",body:"Elegir horario",due:"2027-01-06"});
+ const {id}= (await a.room("cafe")).steps[0];
+ const change={op:"editStep",circle:"cafe",id,body:"Reservar un horario",due:"2027-01-09"};
+ await assert.rejects(()=>b.mutate(change),Refused);
+ await b.mutate({...join,alias:"Sol"});
+ await assert.rejects(()=>b.mutate(change),Refused);
+ assert.equal(await a.mutate(change),"cafe");
+ assert.equal((await b.room("cafe")).steps[0].due,"2027-01-09");
+ await b.mutate({op:"take",circle:"cafe",id});
+ await assert.rejects(()=>a.mutate(change),Refused);
+ await assert.rejects(()=>b.mutate({...change,due:"2027-02-30"}),Refused);
+ await b.mutate({...change,due:""});
+ const saved=(await actor("actor-2").room("cafe")).steps[0];
+ assert.equal(saved.due,null);assert.equal(saved.body,change.body);assert.equal(saved.responsible,1);
+ await b.mutate({op:"complete",circle:"cafe",id,done:true});
+ await assert.rejects(()=>b.mutate(change),Refused);
+});

@@ -8,6 +8,7 @@ export type Modal=
  |{kind:"join"|"leave"|"slack",c:CircleView}
  |{kind:"create",topic?:string}
  |{kind:"edit"|"remove"|"tag",wish:Wish}
+ |{kind:"editStep",step:Room["steps"][number],circle:string}
  |{kind:"removeStep"|"deleteNote",id:string,circle:string};
 export type Way={
  data:State,room:Room|null,busy:boolean,

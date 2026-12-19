@@ -133,10 +133,16 @@ export function service(db:D1Database, actor: Actor) {
   }
   if(op==="note")await run("INSERT INTO notes VALUES(?,?,?,?,?)",sid(),c,uid,field(b.body,260,1,true),now);
   else if(op==="deleteNote")await run("DELETE FROM notes WHERE id=? AND circle=? AND uid=?",id,c,uid);
-  else if(op==="step"){
+  else if(op==="step"||op==="editStep"){
    const due=b.due?field(b.due,10,10):null;
    if(due&&(!/^\d{4}-\d\d-\d\d$/.test(due)||!Number.isFinite(Date.parse(due))||new Date(due).toISOString().slice(0,10)!==due))reject("Revisá la fecha.",400);
-   await run("INSERT INTO steps VALUES(?,?,?,?,?,?,0,?)",sid(),c,uid,field(b.body,160,3,true),b.volunteer===true?uid:null,due,now)
+   const description=field(b.body,160,3,true);
+   if(op==="editStep"){
+    const result=await run("UPDATE steps SET body=?,due=? WHERE circle=? AND id=? AND done=0 AND (volunteer=? OR (volunteer IS NULL AND author=?))",description,due,c,id,uid,uid);
+    if(!result.meta.changes)reject("El paso ya se completó o está a cargo de otra persona.",409);
+    return c
+   }
+   await run("INSERT INTO steps VALUES(?,?,?,?,?,?,0,?)",sid(),c,uid,description,b.volunteer===true?uid:null,due,now)
   }else if(op==="take"||op==="release"||op==="complete"||op==="removeStep"){
    const r=op==="take"?await run("UPDATE steps SET volunteer=? WHERE circle=? AND id=? AND volunteer IS NULL AND done=0",uid,c,id):
     op==="release"?await run("UPDATE steps SET volunteer=NULL WHERE circle=? AND id=? AND volunteer=? AND done=0",c,id,uid):

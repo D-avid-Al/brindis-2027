@@ -1,6 +1,6 @@
 "use client";
 import {useState,useRef} from "react";
-import {CalendarDays,Check,Plus,RefreshCw,Lightbulb,Flag,UserRound,MessageCircle,Copy,Trash2,UsersRound,HeartHandshake,LogOut,Hand,Send,Sparkles,LockKeyhole,PartyPopper} from "lucide-react";
+import {CalendarDays,Check,Plus,RefreshCw,Lightbulb,Flag,UserRound,MessageCircle,Copy,Pencil,Trash2,UsersRound,HeartHandshake,LogOut,Hand,Send,Sparkles,LockKeyhole,PartyPopper} from "lucide-react";
 import {useBrindis,Count,initials,TopicArt} from "./shared";
 import type {Room,CircleView} from "../lib/service";
 import {buenosAiresDay} from "../lib/time";
@@ -12,6 +12,7 @@ function StepLine({step:s,id}:{step:Room["steps"][number],id:string}){
  <label className="check-line"><input type="checkbox" aria-label={(s.done?"Reabrir ":"Completar ")+s.body} checked={!!s.done} disabled={busy||!allowed} onChange={()=>act({op:"complete",id:s.id,circle:id,done:!s.done},s.done?"Paso reabierto.":"¡Paso cumplido!")}/><span>{s.body}</span></label>
  <div className="step-meta"><span><UserRound/>{s.responsible?"A tu cargo":s.alias||"Sin responsable"}</span>{due&&<span className={late?"late":""}><CalendarDays/>{late?"Venció el ":""}{due}</span>}
  {!s.done&&(!s.alias||s.responsible)&&<button className="link tiny" disabled={busy} onClick={()=>act({op:s.responsible?"release":"take",circle:id,id:s.id},s.responsible?"El paso queda disponible.":"Te encargás de este paso.")}>{s.responsible?"Dejar disponible":"Me encargo"}</button>}
+ {!s.done&&allowed&&<button type="button" className="link tiny" disabled={busy} onClick={()=>show({kind:"editStep",step:s,circle:id})}><Pencil/>Editar paso</button>}
  {!!s.mine&&(!s.alias||!!s.responsible)&&<button className="icon" aria-label={"Quitar paso "+s.body} title="Quitar paso" onClick={()=>show({kind:"removeStep",id:s.id,circle:id})}><Trash2/></button>}</div>
  </li>
 }
@@ -62,6 +63,6 @@ export function CircleRoom(){
  {room.members.map(m=><div className="member" key={m.alias}><span className="avatar">{initials(m.alias)}</span>{m.alias}{m.you?" · vos":""}</div>)}
  {c.demo&&<p className="tiny muted">Más {c.count-room.members.length} participantes ficticios de ejemplo. No publican mensajes.</p>}</section></aside>
  </div>
- <div className="room-bottom">{c.demo&&<button className="link" onClick={()=>show({kind:"slack",c})}><Copy/>Borrador para Slack</button>}<button className="link leave" onClick={()=>show({kind:"leave",c})}><LogOut/>Salir del círculo</button></div>
+ <div className="room-bottom"><button className="link" onClick={()=>show({kind:"slack",c})}><Copy/>Preparar invitación</button><button className="link leave" onClick={()=>show({kind:"leave",c})}><LogOut/>Salir del círculo</button></div>
  </section>
 }
