@@ -216,3 +216,13 @@ body:has(.cinema){background:#090e24}
  .cover .sky {background:linear-gradient(#1d0a2c 68%,#250c37)}
  .cinema .opening {padding-bottom:clamp(8rem,22dvh,13rem)}
 }
+
+/* Las estelas de tránsito no son parte de los fuegos; siguen la perspectiva de la foto. */
+.sky .trafico {position:absolute;bottom:0;left:50%;width:max(100%,150dvh);height:auto;aspect-ratio:3/2;transform:translateX(-50%);pointer-events:none;mix-blend-mode:screen}
+.opening.is-celebrating .year svg {animation:brindis-luz 1.6s cubic-bezier(.16,.8,.3,1) both}
+.opening.is-celebrating .feliz {font-size:clamp(1.35rem,4.25vw,3.1rem);text-align:center;color:#fff3da;animation:brindis-saludo 1.2s .12s cubic-bezier(.16,.8,.3,1) both}
+.cinema .tester-launch {position:fixed;z-index:5;bottom:max(12px,env(safe-area-inset-bottom));left:max(12px,env(safe-area-inset-left));min-height:44px;font:550 .72rem/1 var(--ui);padding:0 .92rem;border:1px solid #fff4e275;border-radius:40px;color:#fff4e2;background:#1a0f2ac9}
+@keyframes brindis-luz {0%{scale:.92;filter:brightness(.92)}40%{scale:1.055;filter:brightness(1.48) drop-shadow(0 0 32px #ffeab380)}100%{scale:1;filter:brightness(1)}}
+@keyframes brindis-saludo {0%{opacity:0;transform:translateY(14px)}100%{opacity:1;transform:translateY(0)}}
+@media(max-width:700px) and (orientation:portrait) {.sky .trafico {width:100%}}
+@media(prefers-reduced-motion:reduce) {.sky .trafico {display:none}}

@@ -1,7 +1,7 @@
 "use client";
 import {useEffect,useState} from "react";
 import {ArrowRight, X} from "lucide-react";
-import {countdown,midnight} from "../lib/time";
+import {useReloj} from "./reloj";
 
 // La fecha se dibuja con trazos propios para mantener su silueta en cada dispositivo.
 function Year(){
@@ -24,18 +24,21 @@ function Year(){
   <g className="gleam"><use href="#destello" transform="translate(182 56) scale(1.2)"/><use href="#destello" transform="translate(300 298) scale(.75)"/><use href="#destello" transform="translate(788 20)"/></g>
  </svg></h1>
 }
-export function Portada({enter}:{enter:()=>void}){
- const [now,set]=useState(0);
- useEffect(()=>{const tick=()=>set(Date.now());tick();const clock=setInterval(tick,1000);document.addEventListener("visibilitychange",tick);return()=>{clearInterval(clock);document.removeEventListener("visibilitychange",tick)}},[]);
- return <section className="opening" aria-label="Año Nuevo en Buenos Aires">
+export function Portada({enter,tester=false}:{enter:()=>void;tester?:boolean}){
+ const {value,started,unavailable}=useReloj();
+ const [preview, setPreview]=useState(0);
+ useEffect(()=>{if(!preview)return;const timer=setTimeout(()=>setPreview(0),7500);return()=>clearTimeout(timer)},[preview]);
+ const celebrating=started||(tester&&preview>0);
+ return <section className={"opening"+(celebrating?" is-celebrating":"")} aria-label="Año Nuevo en Buenos Aires">
   <p className="cover-brand">Brindis <i aria-hidden="true"/> TELUS Digital</p>
-  <Year/>
-  {now>=midnight?<p className="feliz" role="status">¡Feliz Año Nuevo!</p>:
+  <div key={(celebrating?"festejo-":"cuenta-")+preview}><Year/></div>
+  {celebrating?<p key={preview} className="feliz" role="status">¡Feliz Año Nuevo!</p>:
    <div className="reloj" role="timer" aria-live="off" aria-label="Cuenta regresiva al 1 de enero de 2027 a medianoche en Buenos Aires">
-   {countdown(now).map((value,i)=><span key={i}><strong>{now?String(value).padStart(2,"0"):"––"}</strong><small>{["días","horas","min","seg"][i]}</small></span>)}
+   {["días","horas","min","seg"].map((label,i)=><span key={label}><strong>{value?String(value[i]).padStart(2,"0"):"––"}</strong><small>{label}</small></span>)}
    </div>}
-  <p className="cover-midnight">Buenos Aires <i aria-hidden="true"/> Medianoche</p>
+  <p className="cover-midnight">{unavailable&&!celebrating?"Reconectando con el reloj…":<>Buenos Aires <i aria-hidden="true"/> Medianoche</>}</p>
   <button className="enter" onClick={enter}>Entrar <ArrowRight aria-hidden/></button>
+  {tester&&<button className="tester-launch" type="button" onClick={()=>setPreview(p=>p+1)}>Probar medianoche</button>}
  </section>
 }
 export function Estela({step}:{step:number}){

@@ -8,6 +8,7 @@ import {CircleRoom} from "./CircleRoom";
 import {Dialogs} from "./Dialogs";
 import {Portada,Guia} from "./Cielo";
 import Fireworks from "./Fireworks";
+import Trafico from "./Trafico";
 import {Deseo} from "./Deseo";
 
 type Stage="cover"|"tutorial"|"app";
@@ -41,7 +42,7 @@ function Top({replay,cover}:{replay:()=>void,cover:()=>void}){
  </div>
  </header>
 }
-export default function Brindis(){
+export default function Brindis({tester=false}:{tester?:boolean}){
  const [stage,stageTo]=useState<Stage>("cover"),[result,resultTo]=useState(""),[value,type]=useState("");
  const [data,set]=useState<State>(),[room,open]=useState<Room|null>(null),[error,warn]=useState(""),[busy,wait]=useState(false),[auth,login]=useState(false);
  const [screen,screenTo]=useState<Screen>("home"),[modal,dialog]=useState<Modal|null>(null),[toast,message]=useState("");
@@ -107,8 +108,8 @@ export default function Brindis(){
  const issue=error&&!modal?<div role="alert" className="problem">{error} {auth?<a href="/signin-with-chatgpt?return_to=%2F" target="_top">Iniciar sesión</a>:<button onClick={()=>request(undefined,undefined,undefined,"home")}><RefreshCw/> Volver a intentar</button>}</div>:null;
  const primary=stage!=="app"||screen==="home"||!ctx;
  const scene=<main id="contenido" tabIndex={-1} className={primary?"cinema "+stage:"secondary"}>
- {primary?<><div className="sky" aria-hidden="true"><img className={stage==="cover"?"portada-ciudad":undefined} src={stage==="cover"?"/brindis-ciudad-oficina.webp":"/avenida.webp"} alt="" width={stage==="cover"?1536:2560} height={stage==="cover"?1024:1440} fetchPriority="high"/><Fireworks active={stage==="cover"}/></div>
- {stage==="cover"?<Portada enter={enter}/>:stage==="tutorial"?<Guia finish={finish}/>:ctx?<div className="writer">
+ {primary?<><div className="sky" aria-hidden="true"><img className={stage==="cover"?"portada-ciudad":undefined} src={stage==="cover"?"/brindis-ciudad-oficina.webp":"/avenida.webp"} alt="" width={stage==="cover"?1536:2560} height={stage==="cover"?1024:1440} fetchPriority="high"/>{stage==="cover"&&<Trafico/>}<Fireworks active={stage==="cover"}/></div>
+ {stage==="cover"?<Portada enter={enter} tester={tester}/>:stage==="tutorial"?<Guia finish={finish}/>:ctx?<div className="writer">
   <Top replay={()=>{stageTo("tutorial");focusStage()}} cover={cover}/>
   <Deseo value={value} type={type} result={result} reset={()=>{warn("");resultTo("")}} problem={issue}/>
  </div>:<div className="waiting">{issue||<p role="status">Preparando tu lista…</p>}</div>}</>:
