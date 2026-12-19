@@ -19,8 +19,39 @@ import { CircleRoom } from "./CircleRoom";
 import { Dialogs } from "./Dialogs";
 import { Portada, Guia } from "./Cielo";
 import Fireworks from "./Fireworks";
-import Trafico from "./Trafico";
 import { Deseo } from "./Deseo";
+
+function PortadaVideo() {
+  const [animate, setAnimate] = useState(false);
+  const [ready, setReady] = useState(false);
+
+  useEffect(() => {
+    const motion = window.matchMedia("(prefers-reduced-motion: reduce)");
+    const sync = () => {
+      setAnimate(!motion.matches);
+      if (motion.matches) setReady(false);
+    };
+    sync();
+    motion.addEventListener("change", sync);
+    return () => motion.removeEventListener("change", sync);
+  }, []);
+
+  if (!animate) return null;
+  return (
+    <video
+      className={"portada-video" + (ready ? " is-playing" : "")}
+      src="/brindis-ciudad-loop.mp4"
+      autoPlay
+      loop
+      muted
+      playsInline
+      disablePictureInPicture
+      tabIndex={-1}
+      onPlaying={() => setReady(true)}
+      onError={() => setReady(false)}
+    />
+  );
+}
 
 type Stage = "cover" | "tutorial" | "app";
 const tutorialKey = "brindis:tutorial:v2";
@@ -401,7 +432,7 @@ export default function Brindis({tester=false}:{tester?:boolean}) {
         <>
           <div className="sky" aria-hidden="true">
             <img className={stage==="cover"?"portada-ciudad":undefined} src={stage==="cover"?"/brindis-ciudad-oficina.webp":"/avenida.webp"} alt="" width={stage==="cover"?1536:2560} height={stage==="cover"?1024:1440} fetchPriority="high" />
-            {stage==="cover"&&<Trafico/>}
+            {stage === "cover" && <PortadaVideo />}
             <Fireworks active={stage === "cover" && !leavingCover} fading={fadingPyro} />
           </div>
           {stage === "cover" ? (
