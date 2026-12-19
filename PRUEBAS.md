@@ -13,7 +13,8 @@
 - La afinidad funciona en el servidor de este Site, sin proveedores externos. Combina intenciones de un vocabulario en español, equivalencias y descartes de términos negativos, dudosos o potencialmente sensibles. Si el asunto es nuevo, compara la acción y al menos dos detalles de la lista propia o de propuestas activas. No compara listas de distintas personas.
 - Dos deseos propios como «Hacer velas de soja» y «Fabricar velas de soja en casa» generan un tema privado. «Comprar velas de soja» queda aparte. Ningún tema privado crea por sí mismo un círculo.
 - Las reglas pueden errar ante lenguaje figurado, frases complejas o vocabulario en otros idiomas. Cada persona puede cambiar el tema o dejarlo sin asignar. La detección de datos sensibles es parcial y conviene usar únicamente datos ficticios.
-- En los círculos de ejemplo se puede copiar una propuesta para Slack sin transferir mensajes ni contactos. La app no usa la API de Slack.
+- En el círculo, **Preparar invitación** permite copiar un borrador con nombre y objetivo compartidos. Los ejemplos están marcados como ficticios. No incluye lista de integrantes, pasos, mensajes ni deseos; no se conecta con Slack ni cambia el acceso.
+- **Editar paso** permite cambiar el texto o la fecha antes de completarlo, sin alterar quién se hace cargo. Solo puede editar quien se asignó el paso o quien lo creó si sigue disponible.
 - No hay notificaciones externas ni actualización en tiempo real. Usá Actualizar en el plan para leer cambios de otras personas. Se muestran los 50 mensajes más recientes.
 - Los perfiles de verificación y la base local de prueba no forman parte del despliegue.
 

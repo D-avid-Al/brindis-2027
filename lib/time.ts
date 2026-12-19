@@ -6,3 +6,10 @@ export function countdown(now:number) {
 export function buenosAiresDay(now=Date.now()){
  return new Date(now-3*3600000).toISOString().slice(0,10)
 }
+
+export type ClockSnapshot={now:number;started:boolean};
+export function clockSnapshot(now:number):ClockSnapshot { return {now,started:now>=midnight}; }
+
+export function clockResponse(now:number):Response {
+ return Response.json(clockSnapshot(now), {headers: {"Cache-Control":"private, no-store, max-age=0", "X-Content-Type-Options":"nosniff"}});
+}

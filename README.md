@@ -17,3 +17,10 @@ Tras el build, aplicar cada migración una vez con node --import ./scripts/sites
 ## Piloto
 
 Antes de autorizar un piloto, validar el aviso y plazo de conservación con privacidad, probar cuentas de prueba separadas con sesión real y verificar las bajas. Obtener una aprobación nueva para habilitar participantes específicos en Sites. Retirar los ejemplos ficticios al pasar a un piloto real. Slack no está conectado.
+
+## Qué falta para el piloto
+
+1. **Antes de invitar al equipo:** probar en un despliegue privado con dos cuentas de prueba y una facilitadora. Verificar que solo se compartan el alias y las contribuciones aceptadas; probar salida del círculo y borrado. Acordar el aviso y la retención de datos, y separar los ejemplos ficticios del uso real.
+2. **Recorrido de lanzamiento:** revisar en celular la portada, el botón de prueba de medianoche, el recap, el ingreso tardío después de las 00:00 ART y el guardado de un deseo. Mantener el sitio privado hasta que se apruebe el público del piloto.
+3. **Siguiente función:** agregar un primer paso privado para quien elige avanzar por su cuenta. Hacer voluntaria cualquier futura comparación entre listas de distintas personas; el motor actual no cruza listas privadas.
+4. **Opcional después del piloto:** evaluar recordatorios y Slack. Hoy el borrador se copia; no hay envío, creación de canales ni notificaciones externas.

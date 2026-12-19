@@ -2,7 +2,7 @@
 import {useEffect,useRef,useState} from "react";
 import {X,LockKeyhole,UsersRound,Sparkles,Check,Copy,MessageCircle,RefreshCw,Plus,PartyPopper,HandHeart,ShieldCheck,Lightbulb,Info} from "lucide-react";
 import {useBrindis,Count,TopicArt,type Modal} from "./shared";
-import {fold,privateOnly,catalog} from "../lib/afinidad";
+import {privateOnly,catalog} from "../lib/afinidad";
 import type {CircleView} from "../lib/service";
 export function createAlias(){
  const names=["Luna","Sauce","Girasol","Brisa","Lucero","Cometa","Colibrí","Mandarina","Nube","Trébol"];
@@ -34,10 +34,11 @@ function Consent({circle,topic}:{circle?:CircleView,topic?:string}){
 }
 function Slack({c}:{c:CircleView}){
  const {show}=useBrindis();const [status,setStatus]=useState("");
- if(!c.demo)return null;
- const draft="#brindis-2027-"+fold(c.title).replaceAll(" ","-")+"\n\n¡Hola! ¿Quién se prende a «"+c.title+"»? La idea es "+c.goal[0].toLowerCase()+c.goal.slice(1)+" Para empezar proponemos esto. "+c.suggest+". Si te interesa, dejá tu horario preferido. ¡Es voluntario!";
- return <div className="stack"><h2 id="dialog-title">Borrador para Slack</h2><p>Ejemplo ficticio con nombre de canal y mensaje. No se envía nada ni se crea un canal. No incluye integrantes, tareas reales ni deseos.</p>
- <textarea readOnly rows={7} aria-label="Borrador de ejemplo de Slack" value={draft} onFocus={e=>e.target.select()}/>
+ const draft = c.demo
+   ? "Ejemplo ficticio de Brindis 2027: ¿quién se prende a «"+c.title+"»? "+c.goal+" Si te interesa, contá qué horario te queda cómodo."
+   : "¡Hola! ¿Quién se prende al círculo «"+c.title+"» en Brindis 2027? "+c.goal+" Si te interesa, buscá el círculo por su nombre en Brindis. Sumarse es voluntario y requiere acceso al sitio.";
+ return <div className="stack"><h2 id="dialog-title">Prepará una invitación</h2><p>{c.demo?"Este círculo es ficticio. El texto es solo un ejemplo.":"El borrador solo incluye el nombre y el objetivo que el círculo ya comparte."} Podés copiarlo para Slack u otro chat. Brindis no lo envía ni cambia quién puede entrar.</p>
+ <textarea readOnly rows={7} aria-label="Borrador de invitación" value={draft} onFocus={e=>e.target.select()}/>
  <p role="status">{status}</p>
  <div className="actions"><button className="link" onClick={()=>show(null)}>Cerrar</button>
  <button className="primary" onClick={async()=>{try{await navigator.clipboard.writeText(draft);setStatus("Borrador copiado. No se envió nada.")}catch{setStatus("Seleccioná el texto y usá Copiar en tu dispositivo.")}}}><Copy/>Copiar borrador</button></div></div>
@@ -52,6 +53,18 @@ function About(){
  <div><h3><HandHeart/>Qué se comparte</h3><p>Los títulos y objetivos de los círculos se ven en el sitio. La facilitación ve conteos y puede enviar una sugerencia dentro del plan. El grupo ve pasos y mensajes. Borrar un deseo no te saca del círculo. Al salir se eliminan tus mensajes y se desvincula tu alias de los pasos. Podés quitar tus pasos antes de salir.</p></div>
  <p className="tiny muted">Prototipo solo para evaluación privada. Sin conexión a Slack ni a directorios de TELUS Digital.</p><button className="primary" onClick={()=>show(null)}>Entendido</button></div>
 }
+function EditStep({d}:{d:Extract<Modal,{kind:"editStep"}>}){
+ const {act,busy,show}=useBrindis();
+ const [body,type]=useState(d.step.body),[due,choose]=useState(d.step.due??"");
+ const changed=body.trim()!==d.step.body||due!==(d.step.due??"");
+ return <form className="stack" onSubmit={e=>{e.preventDefault();if(changed&&!busy)void act({op:"editStep",id:d.step.id,circle:d.circle,body,due},"Paso actualizado.")}}>
+ <h2 id="dialog-title">Editá el paso</h2>
+ <label>Paso<textarea rows={3} minLength={3} maxLength={160} required value={body} onChange={e=>type(e.target.value)}/></label>
+ <label>Fecha <span className="muted">(opcional)</span><input type="date" value={due} onChange={e=>choose(e.target.value)}/></label>
+ <p className="private"><UsersRound/>El cambio es visible para el círculo.</p>
+ <div className="actions"><button type="button" className="link" disabled={busy} onClick={()=>show(null)}>Cancelar</button><button className="primary" disabled={busy||!changed||body.trim().length<3}>Guardar cambios</button></div>
+ </form>
+}
 function Content({d}:{d:Modal}){
  const {data,show,busy,act}=useBrindis();const w="wish" in d?d.wish:null;
  const [body,type]=useState(w?.body||""),[topic,pick]=useState(w?.topic?.startsWith("private-")?"auto":w?.topic||"none");
@@ -59,6 +72,7 @@ function Content({d}:{d:Modal}){
  if(d.kind==="join")return <Consent circle={d.c}/>;
  if(d.kind==="create")return <Consent topic={d.topic}/>;
  if(d.kind==="slack")return <Slack c={d.c}/>;
+ if(d.kind==="editStep")return <EditStep d={d}/>;
  if(d.kind==="edit")return <form className="stack" onSubmit={e=>{e.preventDefault();void act({op:"edit",id:d.wish.id,body},"Deseo actualizado.")}}><h2 id="dialog-title">Editá tu deseo</h2>
  <label>Tu deseo<textarea rows={4} maxLength={240} minLength={3} required value={body} onChange={e=>type(e.target.value)}/></label><p className="private"><LockKeyhole/>Sigue privado. Vamos a revisar la afinidad con el nuevo texto.</p>
  <div className="actions"><button type="button" className="link" onClick={()=>show(null)}>Cancelar</button><button className="primary" disabled={busy||body.trim().length<3}>Guardar cambios</button></div></form>;
