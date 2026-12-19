@@ -1,0 +1,153 @@
+import {partition} from "./partition.ts";
+import {catalog,demos,privateOnly,fold} from "./afinidad.ts";
+import {buenosAiresDay} from "./time.ts";
+export type Actor={uid:string,facilitator:boolean};
+type Json=Record<string,unknown>;
+type Circle={id:string,topic:string,title:string,goal:string,owner:string};
+type Stat={id:string,n:number,total:number,done:number,late:number,free:number};
+export class Refused extends Error{status:number;constructor(message:string,status=400){super(message);this.status=status}}
+function reject(message="No tenés permiso para hacer eso.",status=403):never{throw new Refused(message,status)}
+function field(v:unknown,max=160,min=1,shared=false){
+ if(typeof v!=="string")reject("Revisá los campos.",400);
+ const s=v.replace(/\s+/g,' ').trim();
+ if(s.length<min||s.length>max)reject("Usá entre "+min+" y "+max+" caracteres.",400);
+ if(shared&&privateOnly(s))reject("Para compartir, evitá contactos, datos privados y temas sensibles.",400);
+ return s
+}
+const sid=()=>crypto.randomUUID();
+const defined=(id:string)=>catalog.find(x=>x.id===id);
+export function service(db:D1Database, actor: Actor) {
+ const {uid,facilitator}=actor;
+ if(!uid)reject("Iniciá sesión para ver tu lista.",401);
+ const prep=(q:string,...a:unknown[])=>db.prepare(q).bind(...a);
+ const all=async<T>(q:string,...a:unknown[])=>(await prep(q,...a).all<T>()).results;
+ const first=<T>(q:string,...a:unknown[])=>prep(q,...a).first<T>();
+ const run=(q:string,...a:unknown[])=>prep(q,...a).run();
+ const lookup=async(id:string):Promise<Circle>=>{
+  const item=demos.find(x=>x.id===id);
+  if(item)return {...item,owner:""};
+  return await first<Circle>("SELECT id,topic,title,goal,owner FROM circles WHERE id=?",id)??reject("El círculo ya no está disponible.",404)
+ };
+ const member=async(c:string)=>first<{alias:string}>("SELECT alias FROM members WHERE circle=? AND uid=?",c,uid);
+ const paused=async(...keys:string[])=>!!await first("SELECT subject FROM settings WHERE paused=1 AND subject IN ("+keys.map(()=>"?").join(",")+")",...keys);
+ async function snapshot(){
+  const [mine,real,settings,stats,joined]=await Promise.all([
+   all<{id:string,body:string,preference:string|null}>("SELECT id,body,preference FROM wishes WHERE uid=? ORDER BY created DESC,rowid DESC",uid),
+   all<Circle>("SELECT id,topic,title,goal,owner FROM circles ORDER BY created DESC"),
+   all<{subject:string,paused:number,tip:string|null}>("SELECT subject,paused,tip FROM settings"),
+   all<Stat>("WITH totals AS (SELECT circle,COUNT(*) AS total,SUM(done) AS done,SUM(CASE WHEN done=0 AND due<? THEN 1 ELSE 0 END) AS late,SUM(CASE WHEN done=0 AND volunteer IS NULL THEN 1 ELSE 0 END) AS free FROM steps GROUP BY circle) SELECT m.circle AS id,COUNT(*) AS n,coalesce(t.total,0) AS total,coalesce(t.done,0) AS done,coalesce(t.late,0) AS late,coalesce(t.free,0) AS free FROM members m LEFT JOIN totals t ON t.circle=m.circle GROUP BY m.circle",buenosAiresDay()),
+   all<{circle:string,alias:string}>("SELECT circle,alias FROM members WHERE uid=?",uid)
+  ]);
+  const setting=(k:string)=>settings.find(x=>x.subject===k);
+  const active=real.filter(c=>!setting("c:"+c.id)?.paused);
+  const {wishes,topics:choices}=partition(mine,active,k=>!!setting("t:"+k)?.paused);
+  if(facilitator)for(const r of real)if(!choices.some(t=>t.id===r.topic))choices.push({id:r.topic,name:r.title,why:"revisar una propuesta compartida",paused:!!setting("t:"+r.topic)?.paused});
+  const circles=[...real,...demos.map(d=>({...d,owner:""}))].map(c=>{
+   const entry=setting("c:"+c.id);
+   const mine=joined.find(m=>m.circle===c.id);
+   const d=demos.find(x=>x.id===c.id);
+   const s=stats.find(x=>x.id===c.id);
+   const disabled=!!entry?.paused||!!setting("t:"+c.topic)?.paused;
+   return {id:c.id,title:c.title,goal:c.goal,topic:c.topic,alias:mine?.alias||null,owner:c.owner===uid,
+    count:(s?.n||0)+(d?.count||0),demo:!!d,suggest:d?.suggest||"Elegir un momento para el primer encuentro",
+    paused:!!entry?.paused,disabled,tip:mine||facilitator?entry?.tip||null:null,
+    stats:facilitator||mine?{total:s?.total||0,done:s?.done||0,late:s?.late||0,free:s?.free||0}:null}
+  }).filter(c=>!c.disabled||c.alias||facilitator);
+  return {facilitator,wishes,circles,topics:choices}
+ }
+ async function room(id:string){
+  if(!await member(id))reject();
+  const [members,steps,notes]=await Promise.all([
+   all<{alias:string,you:number}>("SELECT alias,uid=? AS you FROM members WHERE circle=? ORDER BY since",uid,id),
+   all<{id:string,body:string,by:string,mine:number,alias:string|null,responsible:number,done:number,due:string|null}>("SELECT s.id,s.body,coalesce(a.alias,'Integrante anterior') AS 'by',s.author=? AS mine,v.alias,s.volunteer=? AS responsible,s.done,s.due FROM steps s LEFT JOIN members a ON a.uid=s.author AND a.circle=s.circle LEFT JOIN members v ON v.uid=s.volunteer AND v.circle=s.circle WHERE s.circle=? ORDER BY s.created,s.rowid",uid,uid,id),
+   all<{id:string,body:string,alias:string,mine:number,created:number}>("SELECT n.id,n.body,m.alias,n.uid=? AS mine,n.created FROM notes n JOIN members m ON n.circle=m.circle AND n.uid=m.uid WHERE n.circle=? ORDER BY n.created DESC,n.rowid DESC LIMIT 50",uid,id)
+  ]);
+  return {id,members,steps,notes:notes.reverse()}
+ }
+ async function mutate(b:Json):Promise<string|null>{
+  const op=b.op; const now=Date.now();
+  const id=typeof b.id==="string"?b.id:"";
+  if(op==="add"||op==="edit"){
+   const body=field(b.body,240,3);
+   if(op==="edit")await run("UPDATE wishes SET body=?,preference=NULL WHERE id=? AND uid=?",body,id,uid);
+   else await run("INSERT INTO wishes(id,uid,body,created) VALUES(?,?,?,?)",sid(),uid,body,now);
+   return null
+  }
+  if(op==="delete"){await run("DELETE FROM wishes WHERE id=? AND uid=?",id,uid);return null}
+  if(op==="setTopic"){
+   const topic=field(b.topic,80);
+   const own=await first<{body:string}>("SELECT body FROM wishes WHERE id=? AND uid=?",id,uid);
+   if(!own)reject();
+   if(topic!=="none"&&topic!=="auto"){
+    if(privateOnly(own.body)||await paused("t:"+topic))reject();
+    if(!defined(topic)){
+     const c=await first<{id:string}>("SELECT id FROM circles WHERE topic=?",topic);
+     if(!c||await paused("c:"+c.id))reject();
+    }
+   }
+   await run("UPDATE wishes SET preference=? WHERE id=? AND uid=?",topic==="auto"?null:topic,id,uid);return null
+  }
+  if(op==="moderate"){
+   if(!facilitator)reject();
+   if(b.kind==="topic"){
+    if(!defined(id)&&!await first("SELECT id FROM circles WHERE topic=?",id))reject();
+   }else if(b.kind==="circle")await lookup(id);else reject();
+   const key=(b.kind==="topic"?"t:":"c:")+id;
+   if(typeof b.paused==="boolean")await run("INSERT INTO settings(subject,paused) VALUES(?,?) ON CONFLICT(subject) DO UPDATE SET paused=excluded.paused",key,b.paused?1:0);
+   else if(b.kind==="circle")await run("INSERT INTO settings(subject,tip) VALUES(?,?) ON CONFLICT(subject) DO UPDATE SET tip=excluded.tip",key,field(b.tip,160,0,true)||null);
+   return null
+  }
+  if(op==="join"||op==="create"){
+   if(b.accept!==true)reject("Para participar, confirmá qué se comparte.",400);
+   const alias=field(b.alias,26,3,true);
+   if(!/^[\p{L}0-9 \-]+$/u.test(alias))reject("Usá solo letras, números, guiones y espacios en el alias.",400);
+   if(op==="create"){
+    const key=sid(),title=field(b.title,52,3,true),goal=field(b.goal,160,8,true);
+    const topic=b.topic==="new"?"custom-"+key:field(b.topic,80);
+    if(b.topic!=="new"&&!defined(topic))reject();
+    if(await paused("t:"+topic))reject();
+    await db.batch([prep("INSERT INTO circles VALUES(?,?,?,?,?,?)",key,uid,topic,title,goal,now),
+     prep("INSERT INTO members VALUES(?,?,?,?)",key,uid,alias,now)]);
+    return key
+   }
+   const c=await lookup(id);
+   if(await paused("c:"+id,"t:"+c.topic))reject("Este círculo está en pausa.",409);
+   if(await member(id))return id;
+   const names=await all<{alias:string}>("SELECT alias FROM members WHERE circle=?",id);
+   if(names.some(a=>fold(a.alias)===fold(alias)))reject("Elegí otro alias para que no se repita.",409);
+   await run("INSERT INTO members VALUES(?,?,?,?)",id,uid,alias,now);return id
+  }
+  const c=field(b.circle,80);
+  if(!await member(c))reject();
+  if(op==="leave"){
+   await db.batch([
+    prep("DELETE FROM notes WHERE uid=? AND circle=?",uid,c),
+    prep("UPDATE steps SET volunteer=NULL WHERE volunteer=? AND circle=?",uid,c),
+    prep("UPDATE steps SET author='' WHERE author=? AND circle=?",uid,c),
+    prep("DELETE FROM members WHERE uid=? AND circle=?",uid,c),
+    prep("UPDATE circles SET owner=coalesce((SELECT uid FROM members WHERE circle=? ORDER BY since LIMIT 1),'') WHERE id=? AND owner=?",c,c,uid),
+    prep("DELETE FROM steps WHERE circle=? AND NOT EXISTS(SELECT 1 FROM members WHERE circle=?)",c,c),
+    prep("DELETE FROM circles WHERE id=? AND owner=''",c),
+    prep("DELETE FROM settings WHERE subject=? AND NOT EXISTS(SELECT 1 FROM circles WHERE id=?)","t:custom-"+c,c)
+   ]);return null
+  }
+  if(op==="note")await run("INSERT INTO notes VALUES(?,?,?,?,?)",sid(),c,uid,field(b.body,260,1,true),now);
+  else if(op==="deleteNote")await run("DELETE FROM notes WHERE id=? AND circle=? AND uid=?",id,c,uid);
+  else if(op==="step"){
+   const due=b.due?field(b.due,10,10):null;
+   if(due&&(!/^\d{4}-\d\d-\d\d$/.test(due)||!Number.isFinite(Date.parse(due))||new Date(due).toISOString().slice(0,10)!==due))reject("Revisá la fecha.",400);
+   await run("INSERT INTO steps VALUES(?,?,?,?,?,?,0,?)",sid(),c,uid,field(b.body,160,3,true),b.volunteer===true?uid:null,due,now)
+  }else if(op==="take"||op==="release"||op==="complete"||op==="removeStep"){
+   const r=op==="take"?await run("UPDATE steps SET volunteer=? WHERE circle=? AND id=? AND volunteer IS NULL AND done=0",uid,c,id):
+    op==="release"?await run("UPDATE steps SET volunteer=NULL WHERE circle=? AND id=? AND volunteer=? AND done=0",c,id,uid):
+    op==="removeStep"?await run("DELETE FROM steps WHERE circle=? AND id=? AND author=? AND (volunteer IS NULL OR volunteer=?)",c,id,uid,uid):
+    await run("UPDATE steps SET done=? WHERE circle=? AND id=? AND (volunteer=? OR (volunteer IS NULL AND author=?))",b.done===true?1:0,c,id,uid,uid);
+   if(!r.meta.changes)reject("Ese paso ya cambió o está a cargo de otra persona.",409)
+  }else reject("Acción desconocida.",400);
+  return c
+ }
+ return {snapshot,mutate,room};
+}
+export type State=Awaited<ReturnType<ReturnType<typeof service>["snapshot"]>>;
+export type CircleView=State["circles"][number];
+export type Room=Awaited<ReturnType<ReturnType<typeof service>["room"]>>;

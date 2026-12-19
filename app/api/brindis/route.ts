@@ -1,0 +1,27 @@
+import {env} from "cloudflare:workers";
+import {getChatGPTUser} from "../../chatgpt-auth";
+import {service,Refused} from "../../../lib/service";
+export const dynamic="force-dynamic";
+function send(body:unknown,status=200){return Response.json(body,{status,headers:{"Cache-Control":"private, no-store, max-age=0","Vary":"Cookie","X-Content-Type-Options":"nosniff"}})}
+async function request(req:Request){
+ try{
+  const user=await getChatGPTUser();
+  if(!user)return send({error:"Ingresá con tu cuenta para ver tus deseos."},401);
+  if(!env.DB)return send({error:"La base todavía no está disponible."},503);
+  const facilitator=!!env.BRINDIS_FACILITATOR_EMAIL && user.email.toLowerCase()===env.BRINDIS_FACILITATOR_EMAIL.trim().toLowerCase();
+  const api=service(env.DB,{uid:user.userId,facilitator});
+  let id=new URL(req.url).searchParams.get("circle");
+  if(req.method==="POST"){
+   if(!req.headers.get("content-type")?.startsWith("application/json")||req.headers.get("x-brindis")!=="1"||req.headers.get("sec-fetch-site")==="cross-site")return send({error:"Solicitud no permitida."},403);
+   const text=await req.text();if(text.length>4096)return send({error:"Texto demasiado largo."},413);
+   let body;try{body=JSON.parse(text)}catch{return send({error:"Revisá los datos."},400)}
+   if(!body||typeof body!=="object"||Array.isArray(body))return send({error:"Revisá los datos."},400);
+   id=await api.mutate(body);
+  }
+  const room=id?await api.room(id):null;
+  return send({state:await api.snapshot(),room});
+ }catch(e){if(e instanceof Refused)return send({error:e.message},e.status);
+ return send({error:"No pudimos actualizar Brindis. Recargá antes de volver a intentar."},500)}
+}
+export const GET=request;
+export const POST=request;

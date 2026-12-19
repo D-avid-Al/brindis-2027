@@ -1,0 +1,84 @@
+"use client";
+import {useEffect,useRef,useState} from "react";
+import {X,LockKeyhole,UsersRound,Sparkles,Check,Copy,MessageCircle,RefreshCw,Plus,PartyPopper,HandHeart,ShieldCheck,Lightbulb,Info} from "lucide-react";
+import {useBrindis,Count,TopicArt,type Modal} from "./shared";
+import {fold,privateOnly,catalog} from "../lib/afinidad";
+import type {CircleView} from "../lib/service";
+export function createAlias(){
+ const names=["Luna","Sauce","Girasol","Brisa","Lucero","Cometa","Colibrí","Mandarina","Nube","Trébol"];
+ const n=crypto.getRandomValues(new Uint16Array(2));return names[n[0]%names.length]+" "+(10+n[1]%90)
+}
+function Consent({circle,topic}:{circle?:CircleView,topic?:string}){
+ const {data,busy,act,show}=useBrindis();
+ const [alias,rename]=useState(createAlias),[accepted,agree]=useState(false);
+ const [title,name]=useState(""),[goal,change]=useState(""),[theme,pick]=useState(topic||"new");
+ const t=data.topics.find(t=>t.id===(circle?.topic||theme));
+ const existing=!!circle;
+ const eligible=accepted&&alias.trim().length>=3&&(existing||title.trim().length>=3&&goal.trim().length>=8);
+ return <form className="stack" onSubmit={e=>{e.preventDefault();if(!eligible)return;void act(existing?{op:"join",id:circle.id,alias,accept:accepted}:{op:"create",title,goal,topic:theme,alias,accept:accepted},existing?"Ya estás en el círculo.":"Tu círculo está listo.")}}>
+ {circle?<><div className="circle-heading"><TopicArt topic={circle.topic}/><div><h2 id="dialog-title">{circle.title}</h2><div className="meta"><span><UsersRound/><Count n={circle.count} word="integrante"/></span>{circle.demo&&<span className="sample">Ejemplo ficticio</span>}</div></div></div>
+ <p className="goal">{circle.goal}</p>
+ {data.wishes.some(w=>w.topic===circle.topic)&&t&&<div className="notice affinity"><Sparkles/> <span>Hay afinidad porque en tu lista y en este círculo aparece la idea de {t.why}.</span></div>}
+ <div className="preview-step"><strong>Una idea para empezar</strong><p>{circle.suggest}.</p></div></>:
+ <><h2 id="dialog-title">Creá un círculo</h2><p>Elegí una propuesta para compartir. Nadie se suma automáticamente.</p>
+ <label>Tema<select value={theme} onChange={e=>{pick(e.target.value);agree(false)}}><option value="new">Un tema nuevo</option>{data.topics.filter(t=>!t.paused&&!t.id.startsWith("custom-")&&!t.id.startsWith("private-")).map(t=><option value={t.id} key={t.id}>{t.name}</option>)}</select></label>
+ <label>Nombre del círculo<input required minLength={3} maxLength={52} value={title} placeholder="Ej. Origami de los viernes" onChange={e=>{name(e.target.value);agree(false)}}/></label>
+ <label>Objetivo compartido<textarea rows={2} required minLength={8} maxLength={160} value={goal} placeholder="¿Qué quieren lograr juntos?" onChange={e=>{change(e.target.value);agree(false)}}/></label>
+ <p className="muted tiny">El nombre, el tema y el objetivo serán visibles para quienes tengan acceso al sitio. Evitá datos sensibles y de contacto.</p></>}
+ <div><label htmlFor="alias">Tu alias en este círculo</label>
+ <div className="inline"><input id="alias" value={alias} required minLength={3} maxLength={26} onChange={e=>{rename(e.target.value);agree(false)}}/><button type="button" className="outline" onClick={()=>{rename(createAlias());agree(false)}}><RefreshCw/>Otro</button></div></div>
+ <label className="check-line consent"><input type="checkbox" checked={accepted} onChange={e=>agree(e.target.checked)}/><span>{existing?"Acepto compartir mi alias, mis pasos y mis mensajes con quienes se sumen a este círculo.":"Acepto publicar la propuesta en este sitio y compartir mi alias, pasos y mensajes con el círculo."}</span></label>
+ <div className="private"><LockKeyhole/>Tu deseo y tus datos de contacto quedan fuera del círculo.</div>
+ <div className="actions"><button type="button" className="link" onClick={()=>show(null)}>Volver</button><button className="primary" disabled={!eligible||busy}>{existing?<UsersRound/>:<Plus/>}{existing?"Sumarme al círculo":"Crear círculo"}</button></div>
+ </form>
+}
+function Slack({c}:{c:CircleView}){
+ const {show}=useBrindis();const [status,setStatus]=useState("");
+ if(!c.demo)return null;
+ const draft="#brindis-2027-"+fold(c.title).replaceAll(" ","-")+"\n\n¡Hola! ¿Quién se prende a «"+c.title+"»? La idea es "+c.goal[0].toLowerCase()+c.goal.slice(1)+" Para empezar proponemos esto. "+c.suggest+". Si te interesa, dejá tu horario preferido. ¡Es voluntario!";
+ return <div className="stack"><h2 id="dialog-title">Borrador para Slack</h2><p>Ejemplo ficticio con nombre de canal y mensaje. No se envía nada ni se crea un canal. No incluye integrantes, tareas reales ni deseos.</p>
+ <textarea readOnly rows={7} aria-label="Borrador de ejemplo de Slack" value={draft} onFocus={e=>e.target.select()}/>
+ <p role="status">{status}</p>
+ <div className="actions"><button className="link" onClick={()=>show(null)}>Cerrar</button>
+ <button className="primary" onClick={async()=>{try{await navigator.clipboard.writeText(draft);setStatus("Borrador copiado. No se envió nada.")}catch{setStatus("Seleccioná el texto y usá Copiar en tu dispositivo.")}}}><Copy/>Copiar borrador</button></div></div>
+}
+function About(){
+ const {show}=useBrindis();return <div className="stack about">
+ <div className="kicker"><PartyPopper/>Prototipo privado</div>
+ <h2 id="dialog-title">Un brindis con un primer paso</h2>
+ <div><h3><LockKeyhole/>Primero, tu lista</h3><p>Tus deseos se guardan en la base de este Site con tu sesión de ChatGPT. Solo vos los ves en la app. Los administradores técnicos de la base podrían acceder a los datos. Evitá nombres, contactos y datos de salud o sensibles.</p></div>
+ <div><h3><Sparkles/>Cómo se encuentran afinidades</h3><p>Un motor local de reglas reconoce expresiones de {catalog.length} temas y algunas combinaciones de contexto. Los temas nuevos necesitan una actividad compatible y dos detalles concretos en común. Nunca se publica un tema de tu lista automáticamente. Puede equivocarse o dejar una frase sin tema. Podés corregirlo, crear otra propuesta o dejar el deseo sin agrupar. No se usa IA generativa ni se envían textos a un servicio externo.</p></div>
+ <div><h3><UsersRound/>Vos elegís si participar</h3><p>Las sugerencias comparan tu lista con propuestas compartidas. Nadie conoce tu identidad ni ve tus deseos al coincidir. Al sumarte compartís un alias y lo que escribas en el círculo. Los ejemplos y sus participantes son ficticios.</p></div>
+ <div><h3><HandHeart/>Qué se comparte</h3><p>Los títulos y objetivos de los círculos se ven en el sitio. La facilitación ve conteos y puede enviar una sugerencia dentro del plan. El grupo ve pasos y mensajes. Borrar un deseo no te saca del círculo. Al salir se eliminan tus mensajes y se desvincula tu alias de los pasos. Podés quitar tus pasos antes de salir.</p></div>
+ <p className="tiny muted">Prototipo solo para evaluación privada. Sin conexión a Slack ni a directorios de TELUS Digital.</p><button className="primary" onClick={()=>show(null)}>Entendido</button></div>
+}
+function Content({d}:{d:Modal}){
+ const {data,show,busy,act}=useBrindis();const w="wish" in d?d.wish:null;
+ const [body,type]=useState(w?.body||""),[topic,pick]=useState(w?.topic?.startsWith("private-")?"auto":w?.topic||"none");
+ if(d.kind==="help")return <About/>;
+ if(d.kind==="join")return <Consent circle={d.c}/>;
+ if(d.kind==="create")return <Consent topic={d.topic}/>;
+ if(d.kind==="slack")return <Slack c={d.c}/>;
+ if(d.kind==="edit")return <form className="stack" onSubmit={e=>{e.preventDefault();void act({op:"edit",id:d.wish.id,body},"Deseo actualizado.")}}><h2 id="dialog-title">Editá tu deseo</h2>
+ <label>Tu deseo<textarea rows={4} maxLength={240} minLength={3} required value={body} onChange={e=>type(e.target.value)}/></label><p className="private"><LockKeyhole/>Sigue privado. Vamos a revisar la afinidad con el nuevo texto.</p>
+ <div className="actions"><button type="button" className="link" onClick={()=>show(null)}>Cancelar</button><button className="primary" disabled={busy||body.trim().length<3}>Guardar cambios</button></div></form>;
+ if(d.kind==="tag")return <form className="stack" onSubmit={e=>{e.preventDefault();void act({op:"setTopic",id:d.wish.id,topic},"Tema actualizado.")}}><h2 id="dialog-title">Elegí un tema</h2>
+ <p>“{d.wish.body}”</p>
+ <label>Tema privado<select value={topic} onChange={e=>pick(e.target.value)}><option value="none">Dejar sin tema</option><option value="auto">Usar sugerencia automática</option>{data.topics.filter(t=>!t.paused&&!t.id.startsWith("private-")).sort((a,b)=>a.name.localeCompare(b.name,"es")).map(t=><option key={t.id} value={t.id}>{t.name}</option>)}</select></label>
+ <div className="private"><LockKeyhole/>Elegir un tema no te incorpora a ningún círculo.</div>
+ <div className="actions"><button type="button" className="link" onClick={()=>show(null)}>Cancelar</button><button className="primary" disabled={busy}>Guardar tema</button></div></form>;
+ const leave=d.kind==="leave";const wish=d.kind==="remove";
+ const action=leave?{op:"leave",circle:d.c.id}:wish?{op:"delete",id:d.wish.id}:"circle" in d?{op:d.kind,id:d.id,circle:d.circle}:{};
+ return <div className="stack"><h2 id="dialog-title">{leave?"¿Salir de "+d.c.title+"?":wish?"¿Eliminar este deseo?":d.kind==="removeStep"?"¿Quitar este paso?":"¿Borrar el mensaje?"}</h2>
+ {wish&&<p>“{d.wish.body}”</p>}
+ <p>{leave?"Se borran tus mensajes y tu alias. Los pasos quedan sin tu nombre. Si sos la última persona, se borra el plan y, si lo creaste, también el círculo. Tu lista sigue intacta.":wish?"Se eliminará de tu lista privada. Si participás en un círculo, vas a seguir allí.":"Se eliminará para quienes participan en el círculo. Esta acción no se puede deshacer."}</p>
+ <div className="actions"><button className="link" onClick={()=>show(null)}>Cancelar</button><button className="primary destructive" disabled={busy} onClick={()=>act(action,leave?"Saliste del círculo.":"Se eliminó correctamente.")}>{leave?"Salir del círculo":wish?"Eliminar deseo":"Eliminar"}</button></div></div>
+}
+export function Dialogs({d,error}:{d:Modal,error:string}){
+ const {busy,show}=useBrindis();const ref=useRef<HTMLDialogElement>(null);
+ useEffect(()=>{const el=ref.current;if(!el)return;el.showModal();return()=>el.close()},[]);
+ useEffect(()=>{if(error)ref.current?.querySelector('[role="alert"]')?.scrollIntoView({block:"nearest"})},[error]);
+ return <dialog ref={ref} aria-labelledby="dialog-title" onCancel={e=>{e.preventDefault();if(!busy)show(null)}} onClick={e=>{if(e.currentTarget===e.target&&!busy){const rect=e.currentTarget.getBoundingClientRect();if(e.clientX<rect.left||e.clientX>rect.right||e.clientY<rect.top||e.clientY>rect.bottom)show(null)}}}>
+ <div className="dialog-inner"><button className="icon close" onClick={()=>show(null)} aria-label="Cerrar" disabled={busy}><X/></button><Content d={d}/>
+ {error&&<p role="alert" className="notice danger">{error}</p>}</div></dialog>
+}

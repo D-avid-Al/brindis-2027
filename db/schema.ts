@@ -1,0 +1,25 @@
+import { sqliteTable, text, integer, index, primaryKey } from "drizzle-orm/sqlite-core";
+export const wishes = sqliteTable("wishes", {
+  id: text("id").primaryKey(), uid: text("uid").notNull(), body: text("body").notNull(),
+  preference: text("preference"), created: integer("created").notNull()
+}, t => [index("wish_owner").on(t.uid, t.created)]);
+export const circles = sqliteTable("circles", {
+  id: text("id").primaryKey(), owner: text("owner").notNull(), topic: text("topic").notNull(),
+  title: text("title").notNull(), goal: text("goal").notNull(), created: integer("created").notNull()
+});
+export const members = sqliteTable("members", {
+  circle: text("circle").notNull(), uid: text("uid").notNull(), alias: text("alias").notNull(),
+  since: integer("since").notNull()
+},t=>[primaryKey({columns:[t.circle,t.uid]}),index("joined_by").on(t.uid)]);
+export const steps = sqliteTable("steps", {
+  id: text("id").primaryKey(), circle: text("circle").notNull(), author: text("author").notNull(),
+  body: text("body").notNull(), volunteer: text("volunteer"), due: text("due"),
+  done: integer("done").notNull().default(0), created: integer("created").notNull()
+}, t=>[index("circle_plan").on(t.circle,t.created)]);
+export const notes = sqliteTable("notes", {
+  id: text("id").primaryKey(), circle: text("circle").notNull(), uid: text("uid").notNull(),
+  body: text("body").notNull(), created: integer("created").notNull()
+}, t=>[index("circle_messages").on(t.circle,t.created)]);
+export const settings = sqliteTable("settings", {
+  subject: text("subject").primaryKey(), paused: integer("paused").notNull().default(0), tip: text("tip")
+});

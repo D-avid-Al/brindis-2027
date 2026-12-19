@@ -1,0 +1,100 @@
+import {test} from 'node:test';
+import {DatabaseSync} from 'node:sqlite';
+import assert from 'node:assert/strict';
+import {readFileSync,readdirSync} from 'node:fs';
+import {Refused,service} from '../lib/service.ts';
+function world(){
+ const sqlite=new DatabaseSync(':memory:');
+ for(const f of readdirSync('drizzle').filter(x=>x.endsWith('.sql')).sort())sqlite.exec(readFileSync('drizzle/'+f,'utf8'));
+ const db={prepare(sql:string){
+  const q=sqlite.prepare(sql);
+  return {bind(...p:any[]){return {async all(){return {results:q.all(...p)}},async first(){return q.get(...p)??null},async run(){return {meta:q.run(...p)}}}}}
+ },async batch(arr:{run:()=>Promise<any>}[]){sqlite.exec("BEGIN");try{const o=await Promise.all(arr.map(a=>a.run()));sqlite.exec("COMMIT");return o}catch(e){sqlite.exec("ROLLBACK");throw e}}} as unknown as D1Database;
+ const actor=(uid:string,facilitator=false)=>service(db,{uid,facilitator});
+ return {a:actor("actor-1"),b:actor("actor-2"),f:actor("admin",true),actor}
+}
+const join={op:"join",id:"cafe",alias:"Luna",accept:true};
+test('La lista es privada incluso para quien facilita. El cliente no elige al dueño',async()=>{
+ const {a,b,f,actor}=world();
+ assert.throws(()=>actor(""),Refused);
+ for(const body of ['Hablar inglés con confianza','Más fluidez en calls en inglés','Cultivar tomates en el balcón'])await a.mutate({op:"add",body,uid:"actor-2"});
+ const view=await a.snapshot();
+ assert.equal(view.wishes.length,3);
+ assert.equal(view.wishes.filter(w=>w.topic==="english").length,2);
+ assert.equal(view.wishes.filter(w=>w.topic==="garden").length,1);
+ assert.ok(!view.circles.some(c=>c.alias));
+ const id=view.wishes[0].id;
+ for(const other of [b,f]){
+  assert.equal((await other.snapshot()).wishes.length,0);
+  await other.mutate({op:'delete',id});await other.mutate({op:'edit',id,body:'Secreto'});
+  assert.equal((await a.snapshot()).wishes[0].body,view.wishes[0].body);
+  await assert.rejects(()=>other.room("cafe"),Refused)
+ }
+ await a.mutate({op:'edit',id,body:'Quiero ser feliz'});assert.equal((await a.snapshot()).wishes[0].topic,null);
+ await a.mutate({op:'delete',id});assert.equal((await a.snapshot()).wishes.length,2)
+});
+test('Aceptar, sumar un paso, completarlo y releerlo sin filtrar mensajes ni identidades',async()=>{
+ const {a,b,f,actor}=world();
+ await assert.rejects(()=>a.mutate({...join,accept:false}),Refused);
+ await assert.rejects(()=>a.mutate({...join,alias:"a@b.com"}),Refused);
+ await a.mutate(join);
+ await a.mutate({op:'step',circle:'cafe',body:'Presentarnos',volunteer:true,due:'2027-01-06'});
+ await a.mutate({op:'note',circle:'cafe',body:'El jueves a las 11'});
+ const id=(await a.room('cafe')).steps[0].id;
+ await assert.rejects(()=>b.room('cafe'),Refused);
+ await assert.rejects(()=>f.room('cafe'),Refused);
+ assert.ok(!JSON.stringify(await f.snapshot()).includes("Presentarnos"));
+ await b.mutate({...join,alias:"Sol"});
+ assert.equal((await b.room("cafe")).notes.length,1);
+ assert.ok(!JSON.stringify(await b.room("cafe")).includes("actor-1"));
+ const mark={op:'complete',circle:'cafe',id,done:true};
+ await assert.rejects(()=>b.mutate(mark),Refused);
+ await a.mutate(mark);assert.equal((await actor("actor-1").room("cafe")).steps[0].done,1);
+ await a.mutate({op:'leave',circle:'cafe'});await assert.rejects(()=>a.room('cafe'),Refused);
+ assert.equal((await b.room('cafe')).notes.length,0);assert.equal((await b.room('cafe')).steps[0].alias,null);
+});
+test('Facilitación agregada y pausa real',async()=>{
+ const {a,b,f}=world();
+ const mod={op:"moderate",kind:"circle",id:"cafe",paused:true};
+ await a.mutate(join);await assert.rejects(()=>a.mutate(mod),Refused);
+ await f.mutate(mod);await assert.rejects(()=>b.mutate({...join,alias:"Sol"}),Refused);
+ await f.mutate({...mod,paused:false});await b.mutate({...join,alias:"Sol"});
+ await f.mutate({op:"moderate",kind:"circle",id:"cafe",tip:"Prueben una llamada corta"});
+ assert.equal((await a.snapshot()).circles.find(c=>c.id==="cafe")?.tip,"Prueben una llamada corta");
+});
+test('Nuevo círculo, categoría voluntaria y salida',async()=>{
+ const {a,b}=world();
+ const create={op:"create",title:"Telar de mesa",goal:"Tejer una pieza juntos",alias:"Lluvia",topic:"new"};
+ await assert.rejects(()=>a.mutate(create),Refused);
+ const id=await a.mutate({...create,accept:true});
+ assert.ok(id);assert.equal((await b.snapshot()).circles[0].alias,null);
+ await b.mutate({...join,id});await a.mutate({op:"leave",circle:id});
+ assert.ok((await b.snapshot()).circles[0].owner);await b.mutate({op:"leave",circle:id});
+ assert.ok(!(await a.snapshot()).circles.some(c=>c.id===id))
+});
+
+test("Una actividad nueva necesita evidencia suficiente y sólo forma grupos dentro de la lista propia",async()=>{
+ const {a,b,f}=world();
+ await a.mutate({op:"add",body:"Hacer velas de soja"});
+ await b.mutate({op:"add",body:"Fabricar velas de soja en casa"});
+ assert.equal((await a.snapshot()).wishes[0].topic,null);
+ await a.mutate({op:"add",body:"Me gustaría fabricar velas de soja en casa"});
+ await a.mutate({op:"add",body:"Comprar velas de soja en casa"});
+ const view=await a.snapshot();
+ assert.equal(view.wishes[0].topic,null);
+ assert.equal(view.wishes[1].topic,view.wishes[2].topic);
+ assert.ok(view.wishes[1].topic?.startsWith("private-"));
+ for(const s of [b,f])assert.ok(!(await s.snapshot()).topics.some(t=>t.id.startsWith("private-")));
+ const id=await a.mutate({op:"create",title:"Velas de soja",goal:"Crear velas de soja para el verano",alias:"Menta",topic:"new",accept:true});
+ assert.equal((await b.snapshot()).wishes[0].topic,"custom-"+id);
+ await f.mutate({op:"moderate",id,kind:"circle",paused:true});
+ const paused=await b.snapshot();
+ assert.equal(paused.wishes[0].topic,null);assert.ok(!paused.topics.some(t=>t.id==="custom-"+id));
+ await a.mutate({op:"delete",id:view.wishes[1].id});
+ assert.ok(!(await a.snapshot()).topics.some(t=>t.id.startsWith("private-")));
+});
+test("Una actividad en disputa o una intención negada queda sin asignar",async()=>{
+ const {a}=world();
+ for(const body of ["No quiero fabricar velas de soja","Crear velas de soja o tejer tapices","Comprar una maceta para tomates","Mejorar mis conocimientos","Quiero cocinar con tomates"])await a.mutate({op:"add",body});
+ assert.ok((await a.snapshot()).wishes.every(w=>!w.topic));
+});
