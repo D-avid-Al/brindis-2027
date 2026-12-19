@@ -182,3 +182,37 @@ body:has(.cinema){background:#090e24}
  .pen{position:sticky;bottom:0}
 }
 @media(prefers-reduced-motion:reduce){.cinema *,.cinema *:after{animation:none!important;transition:none!important}}
+
+/* Portada: la ciudad y la animación de fuegos son capas independientes. */
+.sky > img.portada-ciudad {object-position:center bottom;transform:none}
+.opening {--cover-ivory:#fff4e2;--cover-lime:#b9e948}
+.opening :is(.cover-brand,.cover-midnight) {
+ display:flex;align-items:center;justify-content:center;gap:.7rem;
+ font:550 clamp(.59rem,1.05vw,.76rem)/1.4 var(--ui);
+ text-transform:uppercase;letter-spacing:.19em;color:var(--cover-ivory);text-align:center
+}
+.opening :is(.cover-brand,.cover-midnight) i {width:.29rem;height:.29rem;background:var(--cover-lime);border-radius:50%;flex:none}
+.opening .cover-brand {margin:0 0 clamp(12px,2.4dvh,28px)}
+.opening .cover-midnight {margin:clamp(16px,2.75dvh,30px) 0 0}
+.opening .reloj {
+ --reloj-gap:clamp(.8rem,4vw,3.05rem);
+ display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:var(--reloj-gap);
+ width:min(88vw,31rem);color:var(--cover-ivory)
+}
+.opening .reloj span {min-width:0;gap:.45rem}
+.opening .reloj strong {
+ font:400 clamp(1.64rem,5.5vw,3.55rem)/1.04 var(--serif,Georgia,serif);
+ letter-spacing:0;font-variant-numeric:lining-nums tabular-nums
+}
+.opening .reloj span:last-child strong {color:var(--cover-lime)}
+.opening .reloj span+span::before {
+ left:calc(var(--reloj-gap) / -2);top:.54em;width:.16em;height:.16em;
+ background:var(--cover-ivory);box-shadow:0 .48em 0 var(--cover-ivory);opacity:.76
+}
+.opening .reloj small {color:var(--cover-ivory);font-size:clamp(.55rem,1.6vw,.7rem);letter-spacing:.16em;white-space:nowrap}
+.cinema .opening .enter {margin-top:clamp(17px,3.7dvh,36px)}
+@media(max-width:700px) and (orientation:portrait) {
+ .sky > img.portada-ciudad {object-fit:contain;object-position:center bottom}
+ .cover .sky {background:linear-gradient(#1d0a2c 68%,#250c37)}
+ .cinema .opening {padding-bottom:clamp(8rem,22dvh,13rem)}
+}

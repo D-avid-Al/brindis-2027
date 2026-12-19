@@ -107,7 +107,7 @@ export default function Brindis(){
  const issue=error&&!modal?<div role="alert" className="problem">{error} {auth?<a href="/signin-with-chatgpt?return_to=%2F" target="_top">Iniciar sesión</a>:<button onClick={()=>request(undefined,undefined,undefined,"home")}><RefreshCw/> Volver a intentar</button>}</div>:null;
  const primary=stage!=="app"||screen==="home"||!ctx;
  const scene=<main id="contenido" tabIndex={-1} className={primary?"cinema "+stage:"secondary"}>
- {primary?<><div className="sky" aria-hidden="true"><img src="/avenida.webp" alt="" width="2560" height="1440" fetchPriority="high"/><Fireworks active={stage==="cover"}/></div>
+ {primary?<><div className="sky" aria-hidden="true"><img className={stage==="cover"?"portada-ciudad":undefined} src={stage==="cover"?"/brindis-ciudad-oficina.webp":"/avenida.webp"} alt="" width={stage==="cover"?1536:2560} height={stage==="cover"?1024:1440} fetchPriority="high"/><Fireworks active={stage==="cover"}/></div>
  {stage==="cover"?<Portada enter={enter}/>:stage==="tutorial"?<Guia finish={finish}/>:ctx?<div className="writer">
   <Top replay={()=>{stageTo("tutorial");focusStage()}} cover={cover}/>
   <Deseo value={value} type={type} result={result} reset={()=>{warn("");resultTo("")}} problem={issue}/>

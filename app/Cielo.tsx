@@ -28,11 +28,13 @@ export function Portada({enter}:{enter:()=>void}){
  const [now,set]=useState(0);
  useEffect(()=>{const tick=()=>set(Date.now());tick();const clock=setInterval(tick,1000);document.addEventListener("visibilitychange",tick);return()=>{clearInterval(clock);document.removeEventListener("visibilitychange",tick)}},[]);
  return <section className="opening" aria-label="Año Nuevo en Buenos Aires">
+  <p className="cover-brand">Brindis <i aria-hidden="true"/> TELUS Digital</p>
   <Year/>
   {now>=midnight?<p className="feliz" role="status">¡Feliz Año Nuevo!</p>:
-   <div className="reloj" role="timer" aria-live="off" aria-label="Cuenta regresiva al 1 de enero de 2027 a las 00 en Buenos Aires">
+   <div className="reloj" role="timer" aria-live="off" aria-label="Cuenta regresiva al 1 de enero de 2027 a medianoche en Buenos Aires">
    {countdown(now).map((value,i)=><span key={i}><strong>{now?String(value).padStart(2,"0"):"––"}</strong><small>{["días","horas","min","seg"][i]}</small></span>)}
    </div>}
+  <p className="cover-midnight">Buenos Aires <i aria-hidden="true"/> Medianoche</p>
   <button className="enter" onClick={enter}>Entrar <ArrowRight aria-hidden/></button>
  </section>
 }
