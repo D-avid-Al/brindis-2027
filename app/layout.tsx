@@ -3,6 +3,7 @@ import "./globals.css";
 import "./portada-fuentes.css";
 import "./noche.css";
 import "./temas.css";
+import "./acciones.css";
 
 export const metadata: Metadata = {
   title: "Brindis · Deseos 2027",

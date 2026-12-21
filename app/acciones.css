@@ -1,0 +1,110 @@
+/* Brindis action palette: warm ivory on the night views, plum on light views. */
+:root {
+  --action-ivory: #fff1d9;
+  --action-ivory-hover: #fff8eb;
+  --action-ink: #382049;
+  --action-plum: #542c73;
+  --action-plum-hover: #402055;
+  --action-edge: #c4b1d6;
+  --action-radius: 14px;
+}
+
+.cinema .enter,
+.cinema .gold,
+.cinema .st-btn,
+.cinema .st-field button {
+  background: var(--action-ivory);
+  color: var(--action-ink);
+  border: 1px solid #fff7e8;
+  border-radius: var(--action-radius);
+  font-weight: 700;
+  box-shadow: 0 4px 14px #12091e42;
+  transition: background-color .18s ease, border-color .18s ease, transform .18s ease;
+}
+.cinema .enter {
+  min-height: 54px;
+  min-width: 182px;
+  justify-content: space-between;
+  gap: 22px;
+  padding: 0 18px 0 21px;
+}
+.cinema .enter::before { display: none; }
+.cinema .enter .enter-icon {
+  width: 29px;
+  height: 29px;
+  color: inherit;
+  background: transparent;
+  box-shadow: none;
+  border-radius: 0;
+  border-inline-start: 1px solid #38204933;
+  padding-inline-start: 10px;
+}
+.cinema :is(.enter, .gold, .st-btn, .st-field button):not(:disabled):hover {
+  background: var(--action-ivory-hover);
+  box-shadow: 0 6px 18px #12091e55;
+  transform: translateY(-1px);
+  filter: none;
+}
+.cinema .enter:focus-visible {
+  box-shadow: 0 4px 14px #12091e42;
+  transform: none;
+}
+.cinema :is(.enter, .gold, .st-btn, .st-field button):disabled {
+  background: #e1d3c3;
+  border-color: #e1d3c3;
+  color: #5e4e63;
+  opacity: 1;
+  box-shadow: none;
+}
+
+.cinema .skip-story,
+.cinema .pocket > button,
+.st-guide-head button {
+  border: 1px solid #e9d4f65c;
+  border-radius: 12px;
+  background: #281934e6;
+  color: #f8eefb;
+}
+.cinema :is(.skip-story, .pocket > button, .st-guide-head button):not(:disabled):hover {
+  background: #3d2a4c;
+  color: #fff8eb;
+}
+
+:is(.secondary, dialog) :is(.primary, .outline, .soft) {
+  border-radius: 12px;
+  min-height: 44px;
+  font-weight: 690;
+}
+:is(.secondary, dialog) .primary {
+  background: var(--action-plum);
+  color: #fff;
+}
+:is(.secondary, dialog) .primary:not(:disabled):hover {
+  background: var(--action-plum-hover);
+}
+:is(.secondary, dialog) .primary:disabled {
+  background: #e3dbea;
+  color: #534460;
+  opacity: 1;
+  box-shadow: none;
+}
+:is(.secondary, dialog) .outline {
+  border: 1px solid var(--action-edge);
+  color: var(--action-plum-hover);
+}
+:is(.secondary, dialog) .soft {
+  border: 1px solid #e1d5ec;
+  background: #f3edf8;
+  color: var(--action-plum-hover);
+}
+:is(.secondary, dialog) :is(.outline, .soft):not(:disabled):hover {
+  background: #eee3f6;
+  border-color: var(--action-edge);
+}
+@media (prefers-reduced-motion: reduce) {
+  .cinema :is(.enter, .gold, .st-btn, .st-field button),
+  .cinema :is(.enter, .gold) svg,
+  :is(.secondary, dialog) :is(.primary, .outline, .soft) { transition: none; }
+  .cinema :is(.enter, .gold, .st-btn, .st-field button):not(:disabled):hover,
+  .cinema :is(.enter, .gold):hover svg { transform: none; }
+}
