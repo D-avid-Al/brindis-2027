@@ -27,7 +27,7 @@ Las reglas locales en español agrupan deseos propios y buscan propuestas ya com
 
 ## Portada y tipografías
 
-La portada conserva el video horizontal y usa la foto aprobada mientras carga o si falla. En pantallas verticales estrechas y con movimiento reducido se evita descargar el video. Las fuentes latinas de la portada (Playfair Display, Cormorant Garamond y Plus Jakarta Sans) se sirven con el proyecto, igual que Fraunces y DM Sans en el interior. Los archivos WOFF2 y sus licencias SIL OFL están en `public/tipografia`.
+La portada horizontal usa el primer fotograma del video mientras carga o si falla, con el mismo encuadre. En pantallas verticales estrechas y con movimiento reducido se evita descargar el video. Las fuentes latinas de la portada (Playfair Display, Cormorant Garamond y Plus Jakarta Sans) se sirven con el proyecto, igual que Fraunces y DM Sans en el interior. Los archivos WOFF2 y sus licencias SIL OFL están en `public/tipografia`.
 
 ## Antes de un piloto
 

@@ -54,7 +54,6 @@ function PortadaVideo() {
       aria-hidden="true"
       onPlaying={() => setReady(true)}
       onError={() => setReady(false)}
-      onWaiting={() => setReady(false)}
     />
   );
 }
@@ -506,7 +505,7 @@ export default function Brindis({ tester = false }: { tester?: boolean }) {
       {primary ? (
         <>
           <div className="sky" aria-hidden="true">
-            <Poster />
+            <Poster cover={stage === "cover"} />
             {stage === "cover" && <PortadaVideo />}
             <Fireworks active={stage === "cover" && !leavingCover} fading={fadingPyro} />
           </div>

@@ -11,7 +11,7 @@ En la preview local, usá solo datos ficticios. El inicio de sesión de desarrol
 5. Para probar el plan, aceptá compartir el alias y elegí **Confirmar y sumarme**. Usá la idea sugerida, marcá **Me encargo**, agregá un paso y completalo. Recargá para comprobar la fecha, el estado y la persona responsable.
 6. Para retirar los datos de prueba, borrá tus propios mensajes y pasos, salí del círculo y eliminá tus deseos. Salir quita tu alias y tus mensajes. Si quedan otras personas, los pasos del grupo permanecen sin atribución a quien salió.
 
-La portada usa el video horizontal de Antigravity y la imagen aprobada como fondo de carga. En vertical estrecho y con movimiento reducido se conserva el encuadre estático. El botón **Probar medianoche** solo está disponible en desarrollo y no cambia el reloj del servidor.
+La portada usa el video horizontal de Antigravity y su primer fotograma con el mismo encuadre como fondo de carga. En vertical estrecho y con movimiento reducido se conserva el encuadre estático. El botón **Probar medianoche** solo está disponible en desarrollo y no cambia el reloj del servidor.
 
 ## Alcance
 
