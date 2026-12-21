@@ -25,7 +25,7 @@ export const topics: readonly TopicRule[] = [
     "practicar cómo hablar en inglés con más confianza",
     /\b(ingles|english|angloparlantes?|idioma de shakespeare)\b/,
     /\b(habl\w*|charl\w*|convers\w*|flu\w+|calls?|dailys?|dailies|standups?|reus?|speaking|speak|verguenza|soltur\w*|desenvolv\w*|soltar\w*|reuniones?|pronunci\w+|oral|dialog\w*|expresar\w*|confianza|meetings?|video\w*llamadas?|animar\w*|practic\w*|comunicar\w*|miedo|timidez|trabar\w*|chamuy\w*|remar|defender\w*|corrido)\b/,
-    /\b(escrit\w*|gramatica|emails?|mails?|correos?|redact\w*|tradu\w*|subtitulos?|leer|libros?|series?|peliculas?|pelis?|mirar|budin|te ingles|llave inglesa|salsa inglesa|desayuno ingles|cuerno ingles|futbol|premier|examen|first|ielts|toefl)\b/,
+    /\b(escri\w*|gramatica|emails?|mails?|correos?|redact\w*|tradu\w*|subtitulos?|leer|libros?|series?|peliculas?|pelis?|mirar|budin|te ingles|llave inglesa|salsa inglesa|desayuno ingles|cuerno ingles|futbol|premier|examen|first|ielts|toefl)\b/,
   ],
   [
     "garden",
@@ -40,8 +40,8 @@ export const topics: readonly TopicRule[] = [
     "Correr",
     "salir a correr con un ritmo que puedan sostener",
     /\b(trot\w*|running|runners?|maraton\w*|5k|10k|21k|corr(er|iendo|idas?|emos|i)|[0-9]+\s?km)\b/,
-    /\b(trot\w*|running|runners?|maraton\w*|5k|10k|21k|^correr$|salir a correr|empezar a correr|volver a correr|arrancar a correr|animar\w* a correr|entrenar para correr|correr\s+(?:[0-9]+\s?(?:km|k|kilometros?)|mis primeros|unos|mas|mejor|en el|en la|por el|por la|sin ahogarme|media hora|todos los|a la|de cero)|kilometros? corriendo|corriendo\s+(?:en|por|[0-9]+))\b/,
-    /\b(programas?|riesgos?|marcos?|modelos?|experimentos?|codigo|scripts?|tests?|software|consultas?|simulaci\w*|procesos?|pipelines?|deploys?|plazos?|informes?|query|queries|reportes?|archivos?|sillas?|horarios?|rumores?|pruebas?|lotes?|versiones?|peligros?|vista|ecos?|hojas? de calculo|un poco mas tarde|en bici|bicicleta|tren|auto\w*|moto\w*|karting|f1|computadora|aplicaci\w*|servidor|mueble\w*|sillon\w*|mesa\w*|cama\w*|cortina\w*|fecha\w*|turno\w*|reunion\w*|voz|suerte|reloj|rutina|pendiente\w*|todo el dia|atras de|detras de|menos|viaj\w*|manej\w*|ruta|micro|avion)\b/,
+    /\b(trot\w*|running|runners?|maraton\w*|5k|10k|21k|^correr$|(?:quiero|quisiera|deseo|me gustaria|voy a|poder) correr$|salir a correr|empezar a correr|volver a correr|arrancar a correr|animar\w* a correr|entrenar para correr|correr\s+(?:(?:una carrera de )?(?:[0-9]+|un|dos|tres|cuatro|cinco|seis|siete|ocho|nueve|diez|veinte)\s?(?:kms?|k|kilometros?)|mis primeros|unos|mas|mejor|en el|en la|por el|por la|sin ahogarme|media hora|todos los|a la|de cero)|kilometros? corriendo|corriendo\s+(?:en|por|[0-9]+))\b/,
+    /\b(series|pelis|peliculas?|streaming|programas?|riesgos?|marcos?|modelos?|experimentos?|codigo|scripts?|tests?|software|consultas?|simulaci\w*|procesos?|pipelines?|deploys?|plazos?|informes?|query|queries|reportes?|archivos?|sillas?|horarios?|rumores?|pruebas?|lotes?|versiones?|peligros?|vista|ecos?|hojas? de calculo|un poco mas tarde|en bici|bicicleta|tren|auto\w*|moto\w*|karting|f1|computadora|aplicaci\w*|servidor|mueble\w*|sillon\w*|mesa\w*|cama\w*|cortina\w*|fecha\w*|turno\w*|reunion\w*|voz|suerte|reloj|rutina|pendiente\w*|todo el dia|atras de|detras de|menos|viaj\w*|manej\w*|ruta|micro|avion)\b/,
   ],
   [
     "read",
@@ -226,7 +226,7 @@ export function classify(s: string): string | null {
   if (
     privateOnly(s) ||
     /\b(?:comprar|vender|regalar)\b/.test(intentCheck) ||
-    /\b(no (?:hacer |salir a )?(?:correr|trotar|caminar|nadar|leer|hablar)|dejar (?:el running|la natacion|la lectura)|no quiero|no deseo|no me|no busco|no pienso|no planeo|no voy a|quiero evitar|preferiria no|abandonar|sin ganas|dejar de|evitar|nunca|odio|quizas|tal vez|no se si|en vez de|sin hacer)\b/.test(
+    /\b(no|dejar (?:el running|la natacion|la lectura)|abandonar|sin ganas|dejar de|evitar|nunca|odio|quizas|tal vez|en vez de|sin hacer)\b/.test(
       intentCheck,
     )
   ) {
@@ -237,7 +237,22 @@ export function classify(s: string): string | null {
     ([, , , subject, context, exclude]) =>
       subject.test(text) && (!context || context.test(text)) && (!exclude || !exclude.test(text)),
   );
-  return match.length === 1 ? match[0][0] : null;
+  if (match.length !== 1) return null;
+  const [id, , , main] = match[0];
+  // Una segunda intención puede no alcanzar por sí sola para recomendar un círculo.
+  // Si aparece en otra parte de la frase, no elijamos solo la más fácil de reconocer.
+  const parts = text.split(/ (?:y|o|e|u) /);
+  if (
+    parts.length > 1 &&
+    parts.some(
+      (part) =>
+        !main.test(part) &&
+        topics.some(([, , , subject, , exclude]) => subject.test(part) && !exclude?.test(text)),
+    )
+  ) {
+    return null;
+  }
+  return id;
 }
 
 export const demos = [

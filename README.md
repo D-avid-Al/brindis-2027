@@ -25,13 +25,14 @@ D1 con binding DB, autenticación en Sites. BRINDIS_FACILITATOR_EMAIL se configu
 
 Las reglas locales en español agrupan deseos propios y buscan propuestas ya compartidas. No hay un servicio de IA externo. Guardar un deseo no cambia el mural ni incorpora a un círculo. El mural incluye solo etiquetas aprobadas que cada persona decide aportar. Cuenta una vez por persona y tema, sin exponer textos ni identidades. Editar el texto, cambiar el tema o borrar el deseo retira el aporte de ese deseo. La participación en un círculo se gestiona por separado. Consultá [PRUEBAS.md](PRUEBAS.md) para verificar el recorrido.
 
-## Piloto
+## Portada y tipografías
 
-Antes de autorizar un piloto, validar el aviso y plazo de conservación con privacidad, probar cuentas de prueba separadas con sesión real y verificar las bajas. Obtener una aprobación nueva para habilitar participantes específicos en Sites. Comprobar que la configuración del piloto excluya los ejemplos de desarrollo. Slack no está conectado.
+La portada conserva el video horizontal y usa la foto aprobada mientras carga o si falla. En pantallas verticales estrechas y con movimiento reducido se evita descargar el video. Las fuentes latinas de la portada (Playfair Display, Cormorant Garamond y Plus Jakarta Sans) se sirven con el proyecto, igual que Fraunces y DM Sans en el interior. Los archivos WOFF2 y sus licencias SIL OFL están en `public/tipografia`.
 
-## Qué falta para el piloto
+## Antes de un piloto
 
-1. **Antes de invitar al equipo:** probar en un despliegue privado con dos cuentas de prueba y una facilitadora. Verificar que solo se compartan el alias y las contribuciones aceptadas. Probar salida del círculo y borrado. Acordar el aviso y la retención de datos, y separar los ejemplos ficticios del uso real.
-2. **Recorrido de lanzamiento:** revisar en celular la portada, el botón de prueba de medianoche, el recap, el ingreso tardío después de las 00:00 ART y el guardado de un deseo. Mantener el sitio privado hasta que se apruebe el público del piloto.
-3. **Siguiente función:** agregar un primer paso privado para quien elige avanzar por su cuenta. Hacer voluntaria cualquier futura comparación entre listas de distintas personas. El motor actual no cruza listas privadas.
-4. **Opcional después del piloto:** evaluar recordatorios y Slack. Hoy el borrador se copia. No hay envío, creación de canales ni notificaciones externas.
+1. Validar el aviso de privacidad y el plazo de conservación. Mantener el acceso privado hasta que se autorice a cada participante.
+2. En un entorno de pruebas privado y autorizado, verificar el estado de las migraciones y aplicar solo las pendientes. La versión del mural requiere `0001_temas_voluntarios.sql`. El código por sí solo no migra D1.
+3. Probar con dos sesiones independientes y una de facilitación. Verificar que el mural solo cuente aportes voluntarios, que el grupo vea únicamente los alias y las contribuciones autorizadas, y que funcionen la salida y el borrado.
+4. Revisar la portada y el ingreso después de las 00:00 de Buenos Aires en un teléfono. El ensayo de medianoche y los círculos de ejemplo se prueban en desarrollo. El build de distribución debe ocultar los controles de prueba y conservar el acceso de quienes ya participaban en un ejemplo anterior.
+5. Slack se limita a un borrador que se puede copiar. No se envían mensajes, se crean canales ni se administran invitaciones desde Brindis.

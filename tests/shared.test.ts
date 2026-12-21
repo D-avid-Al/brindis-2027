@@ -171,6 +171,41 @@ test("Un mismo objetivo en español comparte tema, con escala legible y sin conf
   assert.equal(prominence(100000), 1);
 });
 
+test("Las alternativas y negaciones no recomiendan un grupo ni habilitan aportes automáticos", async () => {
+  const { a, add, contribute, totals } = session();
+  for (const text of [
+    "Quiero correr y nadar",
+    "Correr o nadar",
+    "Nadar y correr",
+    "No tengo ganas de nadar",
+    "Ya no quiero nadar",
+    "Me gustaría hacer una maratón de series",
+    "Practicar inglés para escribir mejor",
+  ]) {
+    const id = await add(a, text);
+    assert.equal((await a.snapshot()).wishes[0].topic, null, text);
+    await assert.rejects(() => contribute(a, id, "swim"), Refused, text);
+  }
+  assert.deepEqual(await totals(), []);
+});
+
+test("Una sola intención admite distintas frases y unidades de distancia", () => {
+  for (const text of [
+    "Quiero correr",
+    "En 2027 me gustaría correr",
+    "Voy a correr cinco kilómetros",
+    "Correr una carrera de 5 km",
+    "Correr 5 kms",
+    "Correr y trotar",
+  ]) {
+    assert.equal(classify(text), "run", text);
+  }
+  assert.equal(classify("Correr el horario de la clase"), null);
+  assert.equal(classify("Quiero correr más riesgos"), null);
+  assert.equal(classify("Plantar tomates y lechuga en el balcón"), "garden");
+  assert.equal(classify("Mejorar mi pronunciación y soltarme en las calls en inglés"), "english");
+});
+
 test("Los ejemplos dependen del entorno del servidor, nunca del navegador ni del mural", async () => {
   const { user, a, admin, totals } = session();
   const dev = user("demo", false, true);

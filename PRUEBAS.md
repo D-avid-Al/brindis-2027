@@ -6,7 +6,7 @@ En la preview local, usá solo datos ficticios. El inicio de sesión de desarrol
 
 1. Elegí **Entrar**. Recorré los tres ejemplos o elegí **Saltar guía**. Podés repetirla con **Guía** o el ícono de ayuda del encabezado.
 2. Guardá «Quiero soltarme hablando inglés» y «Tener más fluidez en las calls en inglés». Probá también «Cultivar tomates en el balcón». En **Mis deseos** hay dos de inglés y uno de huerta. Al guardar, el mural queda igual.
-3. Elegí **Sumar «Hablar inglés» al mural** en un deseo. La etiqueta cuenta una vez por persona. Probá editar el deseo aportado y después borrarlo. Una edición real retira su aporte y el nuevo texto queda privado. «Tener tiempo para lo que importa» queda sin sugerencia.
+3. Elegí **Sumar «Hablar inglés» al mural** en un deseo. La etiqueta cuenta una vez por persona. Probá editar el deseo aportado y después borrarlo. Una edición real retira su aporte y el nuevo texto queda privado. «Tener tiempo para lo que importa», «Quiero correr y nadar» y «No tengo ganas de nadar» quedan sin sugerencia.
 4. En el ejemplo **Café en inglés**, **Conocer el círculo** permite revisar el objetivo y el alias. Cambiar el alias anula la aceptación anterior. **Seguir por mi cuenta** no incorpora a nadie.
 5. Para probar el plan, aceptá compartir el alias y elegí **Confirmar y sumarme**. Usá la idea sugerida, marcá **Me encargo**, agregá un paso y completalo. Recargá para comprobar la fecha, el estado y la persona responsable.
 6. Para retirar los datos de prueba, borrá tus propios mensajes y pasos, salí del círculo y eliminá tus deseos. Salir quita tu alias y tus mensajes. Si quedan otras personas, los pasos del grupo permanecen sin atribución a quien salió.
@@ -41,6 +41,6 @@ Las pruebas usan SQLite en memoria y Miniflare con D1 local temporal. Dos partic
 
 ## Recuperación
 
-Los archivos ZIP se generaron con git archive desde el commit remoto indicado en cada nombre. Para comprobar el commit completo se puede leer el comentario del ZIP con unzip -z. Comparar el SHA-256 con el registro de entrega y ejecutar unzip -t antes de extraer en una carpeta vacía. El punto de partida funcional anterior a la interfaz final está en 0c2715a9f5e6da222bdb3ef134599f105582e975. El repositorio del mismo Site conserva su historial. No se incluyen datos D1 ni secretos de producción.
+Cada ZIP de código se genera con git archive desde el commit indicado en su nombre. Para comprobar el commit completo se puede leer el comentario del ZIP con unzip -z. Comparar el SHA-256 con el registro de entrega y ejecutar unzip -t antes de extraer en una carpeta vacía. El punto de partida funcional anterior a la interfaz final está en 0c2715a9f5e6da222bdb3ef134599f105582e975. El repositorio del mismo Site conserva su historial. No se incluyen datos D1 ni secretos de producción.
 
 Antes de publicar una restauración, confirmar que el Site sigue siendo privado, que DB está configurado y que la migración publicada coincide. No reiniciar ni vaciar D1 al recuperar código.
