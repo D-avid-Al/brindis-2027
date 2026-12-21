@@ -52,7 +52,9 @@ function Sumarse({ circle: c, solo }: { circle: CircleView; solo: () => void }) 
       }}
     >
       <p className="st-kicker">Sumate al círculo{c.demo ? " · Ejemplo ficticio" : ""}</p>
-      <h1 ref={title} tabIndex={-1}>{c.title}</h1>
+      <h1 ref={title} tabIndex={-1}>
+        {c.title}
+      </h1>
       <p className="st-goal">{c.goal}</p>
       <label htmlFor="seudonimo">Tu alias en este círculo</label>
       <div>
@@ -134,196 +136,285 @@ export function Deseo({
   const [selected, showTopics] = useState<string | null>(null);
   const [saving, setSaving] = useState(false);
   const [labOpen, setLabOpen] = useState(false);
-  const wish = data.wishes.find(w=>w.id===result);
+  const wish = data.wishes.find((w) => w.id === result);
   const current = wish?.id || selected;
   const recent = data.wishes.slice(0, 3);
   const valid = value.trim().replace(/\s+/g, " ").length >= 3 && !busy && !saving;
 
   function focusInput() {
-    requestAnimationFrame(()=>input.current?.focus());
+    requestAnimationFrame(() => input.current?.focus());
   }
   function closeResult() {
     reset();
     join(null);
     showTopics(null);
-    window.scrollTo(0,0);
-    requestAnimationFrame(()=>region.current?.focus({preventScroll:true}));
+    window.scrollTo(0, 0);
+    requestAnimationFrame(() => region.current?.focus({ preventScroll: true }));
   }
-  function chooseTopic(id:string) {
+  function chooseTopic(id: string) {
     setLabOpen(false);
     showTopics(id);
   }
 
-  useEffect(()=>{
-    const el = input.current;
-    if (el) {
-      el.style.height="auto";
-      el.style.height=el.scrollHeight+"px";
-    }
-  },[value, joining]);
+  useEffect(() => {
+    const field = input.current;
+    if (!field) return;
+    const resize = () => {
+      field.style.overflowY = "hidden";
+      field.style.height = "auto";
+      field.style.height = field.scrollHeight + "px";
+      if (field.scrollHeight > field.clientHeight) field.style.overflowY = "auto";
+    };
+    resize();
+    // Font metrics and wrapping change both when rotating and when a font finishes loading.
+    window.addEventListener("resize", resize);
+    document.fonts?.addEventListener("loadingdone", resize);
+    return () => {
+      window.removeEventListener("resize", resize);
+      document.fonts?.removeEventListener("loadingdone", resize);
+    };
+  }, [value, joining]);
 
-  useEffect(()=>{
-    if(current && !joining && !saving){
-      region.current?.focus({preventScroll:true});
-      window.scrollTo(0,0);
+  useEffect(() => {
+    if (current && !joining && !saving) {
+      region.current?.focus({ preventScroll: true });
+      window.scrollTo(0, 0);
     }
-  },[current,joining,saving]);
+  }, [current, joining, saving]);
 
   async function save() {
-    if(!valid) return;
+    if (!valid) return;
     setSaving(true);
     setLabOpen(false);
-    const ok = await act({op:"add",body:value.trim().replace(/\s+/g, " ")});
+    const ok = await act({ op: "add", body: value.trim().replace(/\s+/g, " ") });
     setSaving(false);
-    if(ok){
+    if (ok) {
       showTopics(null);
       type("");
       input.current?.blur();
-      if(recents.current) recents.current.open=false;
+      if (recents.current) recents.current.open = false;
     } else {
       focusInput();
     }
   }
 
-  return <div className="st-studio">
-    <div className="st-content" tabIndex={-1} ref={region} role="region"
-      aria-label={joining ? "Participar en el círculo" : wish ? "Guardado en privado" : selected ? "Tema elegido" : "Mural de deseos"}>
-      {saving ? (
-        <p className="st-loading" role="status"><Sparkles aria-hidden/> Guardando en privado…</p>
-      ) : joining ? (
-        <Sumarse circle={joining} solo={closeResult}/>
-      ) : wish || selected ? (
-        <Recommendation key={current} wish={wish} topicId={wish ? wish.topic : selected}
-          invite={join} back={closeResult}/>
-      ) : (
-        <Mural choose={chooseTopic} idea={s=>{if(!value.trim())type(s);focusInput()}}/>
-      )}
-      {problem}
-    </div>
-    {!joining&&<form className="st-compose" onSubmit={e=>{e.preventDefault();void save()}}>
-      <label htmlFor="deseo">{wish?"¿Otro deseo?":"¿Qué deseás vos?"}</label>
-      <div className="st-field">
-        <PenLine aria-hidden/>
-        <textarea id="deseo" ref={input} aria-label="Escribí tu deseo" aria-describedby="st-privacy"
-          minLength={3} maxLength={240} rows={1} required value={value} readOnly={saving || busy}
-          autoComplete="off" placeholder="Escribí tu deseo para 2027…"
-          onChange={e=>{if(current){reset();showTopics(null)}type(e.target.value)}}
-          onKeyDown={e=>{if(e.key==="Enter"&&!e.shiftKey&&!e.nativeEvent.isComposing){e.preventDefault();void save()}}}/>
-        <button type="submit" aria-label="Guardar deseo" title="Guardar deseo" disabled={!valid}>
-          <span>{saving?"Guardando…":"Guardar"}</span><ArrowUp aria-hidden/>
-        </button>
+  return (
+    <div className="st-studio">
+      <div
+        className="st-content"
+        tabIndex={-1}
+        ref={region}
+        role="region"
+        aria-label={
+          joining
+            ? "Participar en el círculo"
+            : wish
+              ? "Guardado en privado"
+              : selected
+                ? "Tema elegido"
+                : "Mural de deseos"
+        }
+      >
+        {saving ? (
+          <p className="st-loading" role="status">
+            <Sparkles aria-hidden /> Guardando en privado…
+          </p>
+        ) : joining ? (
+          <Sumarse circle={joining} solo={closeResult} />
+        ) : wish || selected ? (
+          <Recommendation
+            key={current}
+            wish={wish}
+            topicId={wish ? wish.topic : selected}
+            invite={join}
+            back={closeResult}
+          />
+        ) : (
+          <Mural
+            preview={tester}
+            choose={chooseTopic}
+            idea={(s) => {
+              if (!value.trim()) type(s);
+              focusInput();
+            }}
+          />
+        )}
+        {problem}
       </div>
-      <p id="st-privacy"><LockKeyhole aria-hidden/> {value.length>0&&value.trim().replace(/\s+/g, " ").length<3?"Escribí al menos 3 caracteres.":"Solo vos ves tu deseo. Compartir el tema es opcional."}
-        {value.length>199&&<span>{value.length}/240</span>}
-      </p>
-    </form>}
-    {!joining && (recent.length>0 || (tester && !current)) && (
-      <div className="st-aux">
-      {!joining && !saving && recent.length > 0 && (
-        <details className="constellation st-recent" ref={recents}>
-          <summary><LockKeyhole aria-hidden /> Mis deseos recientes</summary>
-          <div className="constellation-head">
-            <span>
-              <LockKeyhole aria-hidden /> Guardados en privado ({data.wishes.length})
-            </span>
-            {data.wishes.length > 3 && (
-              <button type="button" className="constellation-more" onClick={() => go("list")}>
-                Ver todos
-              </button>
-            )}
+      {!joining && (
+        <form
+          className="st-compose"
+          onSubmit={(e) => {
+            e.preventDefault();
+            void save();
+          }}
+        >
+          <label htmlFor="deseo">{wish ? "¿Otro deseo?" : "¿Qué deseás vos?"}</label>
+          <div className="st-field">
+            <PenLine aria-hidden />
+            <textarea
+              id="deseo"
+              ref={input}
+              aria-label="Escribí tu deseo"
+              aria-describedby="st-privacy"
+              minLength={3}
+              maxLength={240}
+              rows={1}
+              required
+              value={value}
+              readOnly={saving || busy}
+              autoComplete="off"
+              placeholder="Escribí tu deseo para 2027…"
+              onChange={(e) => {
+                if (current) {
+                  reset();
+                  showTopics(null);
+                }
+                type(e.target.value);
+              }}
+              onKeyDown={(e) => {
+                if (e.key === "Enter" && !e.shiftKey && !e.nativeEvent.isComposing) {
+                  e.preventDefault();
+                  void save();
+                }
+              }}
+            />
+            <button
+              type="submit"
+              aria-label="Guardar deseo"
+              title="Guardar deseo"
+              disabled={!valid}
+            >
+              <span>{saving ? "Guardando…" : "Guardar"}</span>
+              <ArrowUp aria-hidden />
+            </button>
           </div>
-          <div className="wish-ribbon">
-            {recent.map((item) => {
-              const t =
-                item.safe && item.topic
-                  ? data.topics.find((x) => x.id === item.topic && !x.paused)
-                  : null;
-              const hasCircle =
-                !!t && data.circles.some((x) => x.topic === t.id && (!x.disabled || x.alias));
-              const active = result === item.id;
-              return (
-                <button
-                  type="button"
-                  key={item.id}
-                  className={"wish-pill" + (active ? " active" : "")}
-                  aria-pressed={active}
-                  onClick={() => {
-                    showTopics(null);
-                    if(recents.current) recents.current.open=false;
-                    select(active ? "" : item.id);
-                  }}
-                >
-                  <span className={"wish-dot" + (hasCircle ? " affinity" : "")} aria-hidden="true" />
-                  <span className="wish-pill-text">{item.body}</span>
-                </button>
-              );
-            })}
-          </div>
-        </details>
+          <p id="st-privacy">
+            <LockKeyhole aria-hidden />{" "}
+            {value.length > 0 && value.trim().replace(/\s+/g, " ").length < 3
+              ? "Escribí al menos 3 caracteres."
+              : "Solo vos ves tu deseo. Compartir el tema es opcional."}
+            {value.length > 199 && <span>{value.length}/240</span>}
+          </p>
+        </form>
       )}
-
-        {tester && !current && !saving && (
-          <div className="lab-wrap">
-            {!labOpen ? (
-              <div className="lab-triggers">
-                <button
-                  type="button"
-                  className="lab-toggle"
-                  onClick={() => {
-                    setLabOpen(true);
-                    requestAnimationFrame(() => region.current?.parentElement?.querySelector<HTMLElement>(".lab-panel")?.scrollIntoView({block:"nearest"}));
-                  }}
-                >
-                  <FlaskConical aria-hidden /> Probar cómo funciona
-                </button>
+      {!joining && (recent.length > 0 || (tester && !current)) && (
+        <div className="st-aux">
+          {!joining && !saving && recent.length > 0 && (
+            <details className="constellation st-recent" ref={recents}>
+              <summary>
+                <LockKeyhole aria-hidden /> Deseos recientes
+              </summary>
+              <div className="constellation-head">
+                <span>
+                  <LockKeyhole aria-hidden /> Guardados en privado ({data.wishes.length})
+                </span>
+                {data.wishes.length > 3 && (
+                  <button type="button" className="constellation-more" onClick={() => go("list")}>
+                    Ver todos
+                  </button>
+                )}
               </div>
-            ) : (
-              <section className="lab-panel" aria-label="Banco de pruebas de Brindis">
-                <div className="lab-head">
-                  <span>
-                    <FlaskConical aria-hidden /> Banco de pruebas · Ejemplos ficticios
-                  </span>
-                  <div className="lab-head-actions">
-                    {replay && (
-                      <button type="button" className="lab-mini" onClick={replay}>
-                        Ver tutorial
-                      </button>
-                    )}
+              <div className="wish-ribbon">
+                {recent.map((item) => {
+                  const t =
+                    item.safe && item.topic
+                      ? data.topics.find((x) => x.id === item.topic && !x.paused)
+                      : null;
+                  const hasCircle =
+                    !!t && data.circles.some((x) => x.topic === t.id && (!x.disabled || x.alias));
+                  const active = result === item.id;
+                  return (
                     <button
                       type="button"
-                      className="card-icon"
-                      aria-label="Cerrar banco de pruebas"
-                      onClick={() => setLabOpen(false)}
-                    >
-                      <X aria-hidden />
-                    </button>
-                  </div>
-                </div>
-                <div className="lab-grid">
-                  {testCases.map((tc) => (
-                    <button
-                      key={tc.id}
-                      type="button"
-                      className="lab-case"
-                      disabled={busy || saving}
+                      key={item.id}
+                      className={"wish-pill" + (active ? " active" : "")}
+                      aria-pressed={active}
                       onClick={() => {
-                        type(tc.body);
-                        setLabOpen(false);
-                        requestAnimationFrame(() => input.current?.focus());
+                        showTopics(null);
+                        if (recents.current) recents.current.open = false;
+                        select(active ? "" : item.id);
                       }}
                     >
-                      <strong>{tc.label}</strong>
-                      <span>“{tc.body}”</span>
-                      <small>{tc.hint}</small>
+                      <span
+                        className={"wish-dot" + (hasCircle ? " affinity" : "")}
+                        aria-hidden="true"
+                      />
+                      <span className="wish-pill-text">{item.body}</span>
                     </button>
-                  ))}
-                </div>
-              </section>
-            )}
-          </div>
-        )}
+                  );
+                })}
+              </div>
+            </details>
+          )}
 
-      </div>
-    )}
-  </div>;
+          {tester && !current && !saving && (
+            <div className="lab-wrap">
+              {!labOpen ? (
+                <div className="lab-triggers">
+                  <button
+                    type="button"
+                    className="lab-toggle"
+                    aria-label="Probar con ejemplos ficticios"
+                    onClick={() => {
+                      setLabOpen(true);
+                      requestAnimationFrame(() =>
+                        region.current?.parentElement
+                          ?.querySelector<HTMLElement>(".lab-panel")
+                          ?.scrollIntoView({ block: "nearest" }),
+                      );
+                    }}
+                  >
+                    <FlaskConical aria-hidden /> <span>Ejemplos</span>
+                  </button>
+                </div>
+              ) : (
+                <section className="lab-panel" aria-label="Banco de pruebas de Brindis">
+                  <div className="lab-head">
+                    <span>
+                      <FlaskConical aria-hidden /> Banco de pruebas · Ejemplos ficticios
+                    </span>
+                    <div className="lab-head-actions">
+                      {replay && (
+                        <button type="button" className="lab-mini" onClick={replay}>
+                          Ver tutorial
+                        </button>
+                      )}
+                      <button
+                        type="button"
+                        className="card-icon"
+                        aria-label="Cerrar banco de pruebas"
+                        onClick={() => setLabOpen(false)}
+                      >
+                        <X aria-hidden />
+                      </button>
+                    </div>
+                  </div>
+                  <div className="lab-grid">
+                    {testCases.map((tc) => (
+                      <button
+                        key={tc.id}
+                        type="button"
+                        className="lab-case"
+                        disabled={busy || saving}
+                        onClick={() => {
+                          type(tc.body);
+                          setLabOpen(false);
+                          requestAnimationFrame(() => input.current?.focus());
+                        }}
+                      >
+                        <strong>{tc.label}</strong>
+                        <span>“{tc.body}”</span>
+                        <small>{tc.hint}</small>
+                      </button>
+                    ))}
+                  </div>
+                </section>
+              )}
+            </div>
+          )}
+        </div>
+      )}
+    </div>
+  );
 }

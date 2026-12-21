@@ -2,18 +2,25 @@
 
 ## En un minuto
 
-1. Guardá «Quiero soltarme hablando inglés», «Tener más fluidez en las calls en inglés» y «Cultivar tomates en el balcón». La lista muestra Inglés conversacional con dos deseos y Huerta en casa con uno.
-2. Abrí Café en inglés. Comprobá que la propuesta sea ficticia y el botón esté deshabilitado hasta aceptar qué compartir. Cambiar el alias invalida esa aceptación.
-3. Sumate, elegí la idea sugerida, marcá Me encargo y agregá el paso. Completalo y recargá. El plan, la fecha y el estado deben persistir.
-4. Para borrar la prueba eliminá los mensajes y pasos propios, salí del círculo y borrá los deseos. Salir retira el alias y los mensajes. Si quedan otras personas, los pasos del grupo permanecen sin atribución a quien salió.
+En la preview local, usá solo datos ficticios. El inicio de sesión de desarrollo de Sites ofrece una identidad simulada. El servidor de producción requiere la identidad autenticada de Sites.
+
+1. Elegí **Entrar**. Recorré los tres ejemplos o elegí **Saltar guía**. Podés repetirla con **Guía** o el ícono de ayuda del encabezado.
+2. Guardá «Quiero soltarme hablando inglés» y «Tener más fluidez en las calls en inglés». Probá también «Cultivar tomates en el balcón». En **Mis deseos** hay dos de inglés y uno de huerta. Al guardar, el mural queda igual.
+3. Elegí **Sumar «Hablar inglés» al mural** en un deseo. La etiqueta cuenta una vez por persona. Probá editar el deseo aportado y después borrarlo. Una edición real retira su aporte y el nuevo texto queda privado. «Tener tiempo para lo que importa» queda sin sugerencia.
+4. En el ejemplo **Café en inglés**, **Conocer el círculo** permite revisar el objetivo y el alias. Cambiar el alias anula la aceptación anterior. **Seguir por mi cuenta** no incorpora a nadie.
+5. Para probar el plan, aceptá compartir el alias y elegí **Confirmar y sumarme**. Usá la idea sugerida, marcá **Me encargo**, agregá un paso y completalo. Recargá para comprobar la fecha, el estado y la persona responsable.
+6. Para retirar los datos de prueba, borrá tus propios mensajes y pasos, salí del círculo y eliminá tus deseos. Salir quita tu alias y tus mensajes. Si quedan otras personas, los pasos del grupo permanecen sin atribución a quien salió.
+
+La portada usa el video horizontal de Antigravity y la imagen aprobada como fondo de carga. En vertical estrecho y con movimiento reducido se conserva el encuadre estático. El botón **Probar medianoche** solo está disponible en desarrollo y no cambia el reloj del servidor.
 
 ## Alcance
 
 - El reloj usa 2027-01-01T00:00:00-03:00 en Buenos Aires. El estado de Año Nuevo se prueba con instantes simulados.
 - La afinidad funciona en el servidor de este Site, sin proveedores externos. Combina intenciones de un vocabulario en español, equivalencias y descartes de términos negativos, dudosos o potencialmente sensibles. Si el asunto es nuevo, compara la acción y al menos dos detalles de la lista propia o de propuestas activas. No compara listas de distintas personas.
+- El mural cuenta participantes distintos por etiqueta conocida y aceptada. No recibe frases, alias ni identificadores. Los temas emergentes de una lista y los títulos libres de propuestas quedan fuera. La escala crece de forma logarítmica hasta 16 personas. El número visible sigue siendo el real. Se muestran cinco temas destacados y un acceso al resto.
 - Dos deseos propios como «Hacer velas de soja» y «Fabricar velas de soja en casa» generan un tema privado. «Comprar velas de soja» queda aparte. Ningún tema privado crea por sí mismo un círculo.
 - Las reglas pueden errar ante lenguaje figurado, frases complejas o vocabulario en otros idiomas. Cada persona puede cambiar el tema o dejarlo sin asignar. La detección de datos sensibles es parcial y conviene usar únicamente datos ficticios.
-- En el círculo, **Preparar invitación** permite copiar un borrador con nombre y objetivo compartidos. Los ejemplos están marcados como ficticios. No incluye lista de integrantes, pasos, mensajes ni deseos; no se conecta con Slack ni cambia el acceso.
+- En el círculo, **Preparar invitación** permite copiar un borrador con nombre y objetivo compartidos. Los ejemplos están marcados como ficticios. No incluye lista de integrantes, pasos, mensajes ni deseos. No se conecta con Slack ni cambia el acceso.
 - **Editar paso** permite cambiar el texto o la fecha antes de completarlo, sin alterar quién se hace cargo. Solo puede editar quien se asignó el paso o quien lo creó si sigue disponible.
 - No hay notificaciones externas ni actualización en tiempo real. Usá Actualizar en el plan para leer cambios de otras personas. Se muestran los 50 mensajes más recientes.
 - Los perfiles de verificación y la base local de prueba no forman parte del despliegue.
@@ -22,9 +29,15 @@
 
 Con Node 24 se pueden ejecutar las pruebas sin credenciales ni una base remota.
 
-    node --test tests/*.test.ts
+    node --import ./scripts/sites-env.mjs --test tests/*.test.ts tests/local-d1.test.mjs
+    node node_modules/typescript/bin/tsc --noEmit --incremental false
 
-La autorización se comprueba en el servidor. El adaptador de pruebas ejecuta las migraciones en SQLite en memoria. Incluye dos participantes y una identidad de facilitación. Las pruebas cubren la autorización por sesión, el rechazo de la incorporación sin consentimiento, la privacidad de notas, los cambios de responsable y los temas emergentes. Verificar las sesiones reales de usuarios diferentes antes de habilitar un piloto, previa autorización.
+En PowerShell, si Node no expande los patrones, usá lo siguiente.
+
+    $pruebas = Get-ChildItem tests -File | Where-Object Name -Match '\.test\.(ts|mjs)$' | ForEach-Object { $_.FullName }
+    node --import ./scripts/sites-env.mjs --test @pruebas
+
+Las pruebas usan SQLite en memoria y Miniflare con D1 local temporal. Dos participantes simulados y una identidad de facilitación comprueban la migración sin publicar datos previos, el consentimiento, las altas y bajas, el recuento de personas, el aislamiento y los permisos del plan. El reloj se prueba antes, durante y después de la medianoche de Buenos Aires. Verificar sesiones reales separadas antes de un piloto autorizado.
 
 ## Recuperación
 

@@ -1,5 +1,5 @@
 "use client";
-import { useEffect, useRef, useState } from "react";
+import { useEffect, useEffectEvent, useRef, useState } from "react";
 import {
   ArrowLeft,
   BookOpen,
@@ -123,9 +123,16 @@ function Top({ replay, cover }: { replay: () => void; cover: () => void }) {
       </button>
       <span className="st-brand">TELUS Digital</span>
       <div className="pocket" ref={box}>
-        <button type="button" className="st-replay" disabled={busy} onClick={replay}
-          aria-label="Volver a ver la guía" title="Volver a ver la guía">
-          <CircleHelp aria-hidden /><span>Guía</span>
+        <button
+          type="button"
+          className="st-replay"
+          disabled={busy}
+          onClick={replay}
+          aria-label="Volver a ver la guía"
+          title="Volver a ver la guía"
+        >
+          <CircleHelp aria-hidden />
+          <span>Guía</span>
         </button>
         <button className="mybook" disabled={busy} onClick={() => go("list")}>
           <BookOpen aria-hidden /> Mis deseos
@@ -162,7 +169,9 @@ function Top({ replay, cover }: { replay: () => void; cover: () => void }) {
             <button onClick={() => show({ kind: "help" })}>
               <LockKeyhole /> Privacidad y afinidad
             </button>
-            <small>Prototipo privado de Brindis · No es un lanzamiento oficial de TELUS Digital.</small>
+            <small>
+              Prototipo privado de Brindis · No es un lanzamiento oficial de TELUS Digital.
+            </small>
           </div>
         )}
       </div>
@@ -170,7 +179,7 @@ function Top({ replay, cover }: { replay: () => void; cover: () => void }) {
   );
 }
 
-export default function Brindis({tester=false}:{tester?:boolean}) {
+export default function Brindis({ tester = false }: { tester?: boolean }) {
   const [stage, stageTo] = useState<Stage>("cover");
   const [leavingCover, setLeavingCover] = useState(false);
   const [fadingPyro, setFadingPyro] = useState(false);
@@ -209,9 +218,12 @@ export default function Brindis({tester=false}:{tester?:boolean}) {
     warn("");
     dialog(null);
     if (area !== "room") open(null);
-    if (write && window.location.hash !== href(area, id)) history.pushState(null, "", href(area, id));
+    if (write && window.location.hash !== href(area, id))
+      history.pushState(null, "", href(area, id));
     window.scrollTo(0, 0);
-    requestAnimationFrame(() => document.getElementById("contenido")?.focus({ preventScroll: true }));
+    requestAnimationFrame(() =>
+      document.getElementById("contenido")?.focus({ preventScroll: true }),
+    );
   }
 
   async function request(
@@ -297,7 +309,9 @@ export default function Brindis({tester=false}:{tester?:boolean}) {
   }
 
   function focusStage() {
-    requestAnimationFrame(() => document.getElementById("contenido")?.focus({ preventScroll: true }));
+    requestAnimationFrame(() =>
+      document.getElementById("contenido")?.focus({ preventScroll: true }),
+    );
   }
 
   function cover() {
@@ -367,7 +381,6 @@ export default function Brindis({tester=false}:{tester?:boolean}) {
 
   function loadPage() {
     const h = window.location.hash;
-    if (!h || h === "#portada") { set(undefined); open(null); }
     const match = /^#circulo\/([a-z0-9-]+)$/.exec(h);
     clearTimeout(transitionTimer.current);
     clearTimeout(pyroTimer.current);
@@ -377,6 +390,8 @@ export default function Brindis({tester=false}:{tester?:boolean}) {
     warn("");
     resultTo("");
     if (!h || h === "#portada") {
+      set(undefined);
+      open(null);
       stageTo("cover");
       focusStage();
       return;
@@ -400,13 +415,21 @@ export default function Brindis({tester=false}:{tester?:boolean}) {
     }
   }
 
+  // Use the latest data when a history entry is revisited, without resubscribing
+  // on every keystroke or capturing the initial empty session.
+  const syncHistory = useEffectEvent(() => {
+    if (!locked.current) loadPage();
+  });
   useEffect(() => {
-    if (location.hash) loadPage();
-    const back = () => {
-      if (!locked.current) loadPage();
-    };
+    let active = true;
+    const back = () => syncHistory();
+    if (location.hash)
+      queueMicrotask(() => {
+        if (active) back();
+      });
     window.addEventListener("popstate", back);
     return () => {
+      active = false;
       window.removeEventListener("popstate", back);
       clearTimeout(timer.current);
       clearTimeout(transitionTimer.current);
@@ -444,7 +467,12 @@ export default function Brindis({tester=false}:{tester?:boolean}) {
   const issue =
     error && !modal ? (
       <div role="alert" className={"st-issue" + (auth ? " st-signin" : "")}>
-        {auth && <><LockKeyhole aria-hidden/><h1>Tu lista es privada</h1></>}
+        {auth && (
+          <>
+            <LockKeyhole aria-hidden />
+            <h1>Tu lista es privada</h1>
+          </>
+        )}
         <p>{error}</p>
         {auth ? (
           <a className="st-btn" href="/signin-with-chatgpt?return_to=%2F%23deseos" target="_top">
@@ -452,14 +480,23 @@ export default function Brindis({tester=false}:{tester?:boolean}) {
           </a>
         ) : (
           <button disabled={busy} onClick={retry}>
-            <RefreshCw aria-hidden/> {unavailableRoom ? "Volver a mis deseos" : data ? "Actualizar vista" : "Volver a intentar"}
+            <RefreshCw aria-hidden />{" "}
+            {unavailableRoom
+              ? "Volver a mis deseos"
+              : data
+                ? "Actualizar vista"
+                : "Volver a intentar"}
           </button>
         )}
-        {!data && <button type="button" className="st-link" onClick={cover} disabled={busy}>Volver a la portada</button>}
+        {!data && (
+          <button type="button" className="st-link" onClick={cover} disabled={busy}>
+            Volver a la portada
+          </button>
+        )}
       </div>
     ) : null;
 
-  const primary = stage !== "app" || screen === "home" || !ctx;
+  const primary = stage !== "app" || screen === "home" || !data;
   const scene = (
     <main
       id="contenido"
@@ -477,7 +514,7 @@ export default function Brindis({tester=false}:{tester?:boolean}) {
             <Portada enter={enter} leaving={leavingCover} tester={tester} />
           ) : stage === "tutorial" ? (
             <Guia finish={finish} />
-          ) : ctx ? (
+          ) : data ? (
             <div className="writer">
               <Top
                 replay={() => {
@@ -507,7 +544,13 @@ export default function Brindis({tester=false}:{tester?:boolean}) {
               />
             </div>
           ) : (
-            <div className="waiting">{issue || <p className="st-loading" role="status"><Brillo/> Abriendo tu lista…</p>}</div>
+            <div className="waiting">
+              {issue || (
+                <p className="st-loading" role="status">
+                  <Brillo /> Abriendo tu lista…
+                </p>
+              )}
+            </div>
           )}
         </>
       ) : (
@@ -517,7 +560,9 @@ export default function Brindis({tester=false}:{tester?:boolean}) {
               <button disabled={busy} onClick={() => go("home")}>
                 <ArrowLeft /> Volver a escribir
               </button>
-              <span><Brillo/> Brindis 2027</span>
+              <span>
+                <Brillo /> Brindis 2027
+              </span>
               <button onClick={() => show({ kind: "help" })} aria-label="Privacidad y afinidad">
                 <CircleHelp />
               </button>
@@ -549,7 +594,7 @@ export default function Brindis({tester=false}:{tester?:boolean}) {
 
   return (
     <>
-      {ctx ? (
+      {data ? (
         <Context.Provider value={ctx}>
           {scene}
           {modal && <Dialogs d={modal} error={error} />}

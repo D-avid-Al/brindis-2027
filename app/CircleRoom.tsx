@@ -1,18 +1,18 @@
 "use client";
 import {useState,useRef} from "react";
-import {CalendarDays,Check,Plus,RefreshCw,Lightbulb,Flag,UserRound,MessageCircle,Copy,Pencil,Trash2,UsersRound,HeartHandshake,LogOut,Hand,Send,Sparkles,LockKeyhole,PartyPopper} from "lucide-react";
+import {CalendarDays,Plus,RefreshCw,Lightbulb,UserRound,MessageCircle,Copy,Pencil,Trash2,UsersRound,HeartHandshake,LogOut,PartyPopper} from "lucide-react";
 import {useBrindis,Count,initials} from "./shared";
 import {Orb} from "./Temas";
 import type {Room,CircleView} from "../lib/service";
 import {buenosAiresDay} from "../lib/time";
 function StepLine({step:s,id}:{step:Room["steps"][number],id:string}){
- const {act,busy,show}=useBrindis();const allowed=s.responsible||(!s.alias&&s.mine);
+ const {act,busy,show}=useBrindis();const allowed=!!s.responsible||(!s.alias&&!!s.mine);
  const due=s.due&&new Date(s.due+"T12:00:00Z").toLocaleDateString("es-AR",{month:"short",day:"numeric",year:"numeric",timeZone:"America/Argentina/Buenos_Aires"});
  const late=!!s.due&&s.due<buenosAiresDay()&&!s.done;
  return <li className={"progress-step"+(s.done?" done":"")}>
  <label className="check-line"><input type="checkbox" aria-label={(s.done?"Reabrir ":"Completar ")+s.body} checked={!!s.done} disabled={busy||!allowed} onChange={()=>act({op:"complete",id:s.id,circle:id,done:!s.done},s.done?"Paso reabierto.":"¡Paso cumplido!")}/><span>{s.body}</span></label>
  <div className="step-meta"><span><UserRound/>{s.responsible?"A tu cargo":s.alias||"Sin responsable"}</span>{due&&<span className={late?"late":""}><CalendarDays/>{late?"Venció el ":""}{due}</span>}
- {!s.done&&(!s.alias||s.responsible)&&<button className="link tiny" disabled={busy} onClick={()=>act({op:s.responsible?"release":"take",circle:id,id:s.id},s.responsible?"El paso queda disponible.":"Te encargás de este paso.")}>{s.responsible?"Dejar disponible":"Me encargo"}</button>}
+ {!s.done&&(!s.alias||!!s.responsible)&&<button className="link tiny" disabled={busy} onClick={()=>act({op:s.responsible?"release":"take",circle:id,id:s.id},s.responsible?"El paso queda disponible.":"Te encargás de este paso.")}>{s.responsible?"Dejar disponible":"Me encargo"}</button>}
  {!s.done&&allowed&&<button type="button" className="link tiny" disabled={busy} onClick={()=>show({kind:"editStep",step:s,circle:id})}><Pencil/>Editar paso</button>}
  {!!s.mine&&(!s.alias||!!s.responsible)&&<button className="icon" aria-label={"Quitar paso "+s.body} title="Quitar paso" onClick={()=>show({kind:"removeStep",id:s.id,circle:id})}><Trash2/></button>}</div>
  </li>

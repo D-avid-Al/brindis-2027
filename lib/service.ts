@@ -77,7 +77,7 @@ export function service(db:D1Database, actor: Actor, {previewExamples=false}:{pr
   const id=typeof b.id==="string"?b.id:"";
   if(op==="add"||op==="edit"){
    const body=field(b.body,240,3);
-   if(op==="edit")await run("UPDATE wishes SET body=?,preference=NULL,shared_topic=NULL WHERE id=? AND uid=?",body,id,uid);
+   if(op==="edit")await run("UPDATE wishes SET body=?,preference=NULL,shared_topic=NULL WHERE id=? AND uid=? AND body<>?",body,id,uid,body);
    else await run("INSERT INTO wishes(id,uid,body,created) VALUES(?,?,?,?)",sid(),uid,body,now);
    return null
   }
@@ -113,7 +113,8 @@ export function service(db:D1Database, actor: Actor, {previewExamples=false}:{pr
      if(!c||await paused("c:"+c.id))reject();
     }
    }
-   await run("UPDATE wishes SET preference=?,shared_topic=NULL WHERE id=? AND uid=?",topic==="auto"?null:topic,id,uid);return null
+   const preference=topic==="auto"?null:topic;
+   await run("UPDATE wishes SET preference=?,shared_topic=NULL WHERE id=? AND uid=? AND preference IS NOT ?",preference,id,uid,preference);return null
   }
   if(op==="moderate"){
    if(!facilitator)reject();

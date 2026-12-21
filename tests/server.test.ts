@@ -1,5 +1,5 @@
 import {test} from 'node:test';
-import {DatabaseSync} from 'node:sqlite';
+import {DatabaseSync,type SQLInputValue} from 'node:sqlite';
 import assert from 'node:assert/strict';
 import {readFileSync,readdirSync} from 'node:fs';
 import {Refused,service} from '../lib/service.ts';
@@ -10,8 +10,8 @@ function world(){
  sqlite.exec("INSERT INTO circles VALUES('cafe','testing','english','Café en inglés','Charlar en inglés',0)");
  const db={prepare(sql:string){
   const q=sqlite.prepare(sql);
-  return {bind(...p:any[]){return {async all(){return {results:q.all(...p)}},async first(){return q.get(...p)??null},async run(){return {meta:q.run(...p)}}}}}
- },async batch(arr:{run:()=>Promise<any>}[]){sqlite.exec("BEGIN");try{const o=await Promise.all(arr.map(a=>a.run()));sqlite.exec("COMMIT");return o}catch(e){sqlite.exec("ROLLBACK");throw e}}} as unknown as D1Database;
+  return {bind(...p:SQLInputValue[]){return {async all(){return {results:q.all(...p)}},async first(){return q.get(...p)??null},async run(){return {meta:q.run(...p)}}}}}
+ },async batch(arr:{run:()=>Promise<unknown>}[]){sqlite.exec("BEGIN");try{const o=await Promise.all(arr.map(a=>a.run()));sqlite.exec("COMMIT");return o}catch(e){sqlite.exec("ROLLBACK");throw e}}} as unknown as D1Database;
  const actor=(uid:string,facilitator=false)=>service(db,{uid,facilitator});
  return {a:actor("actor-1"),b:actor("actor-2"),f:actor("admin",true),actor}
 }
