@@ -6,6 +6,8 @@ import {Refused,service} from '../lib/service.ts';
 function world(){
  const sqlite=new DatabaseSync(':memory:');
  for(const f of readdirSync('drizzle').filter(x=>x.endsWith('.sql')).sort())sqlite.exec(readFileSync('drizzle/'+f,'utf8'));
+ // Test fixture only. Fresh installs have no members or dummy suggestions.
+ sqlite.exec("INSERT INTO circles VALUES('cafe','testing','english','Café en inglés','Charlar en inglés',0)");
  const db={prepare(sql:string){
   const q=sqlite.prepare(sql);
   return {bind(...p:any[]){return {async all(){return {results:q.all(...p)}},async first(){return q.get(...p)??null},async run(){return {meta:q.run(...p)}}}}}

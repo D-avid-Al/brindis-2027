@@ -1,7 +1,8 @@
 "use client";
 import {useRef,useState} from "react";
 import {Plus,LockKeyhole,Trash2,PenLine,Pencil,UsersRound,Sparkles,Tag,Coffee,Sprout,Footprints,Flag,Check,CircleCheck,Search,SlidersHorizontal,RefreshCw,MessageCircleHeart,Pause,Play,Star,BookOpen,HeartHandshake,CalendarDays} from "lucide-react";
-import {Count,TopicArt,useBrindis,type Wish} from "./shared";
+import {Count,useBrindis,type Wish} from "./shared";
+import {SharedControl,Orb} from "./Temas";
 import type {CircleView} from "../lib/service";
 function WishItem({w}:{w:Wish}){
  const {show}=useBrindis();
@@ -15,16 +16,18 @@ export function WishList(){
  const {data,show,go}=useBrindis();const {wishes,circles,topics}=data;
  const grouped=new Map<string,Wish[]>();for(const w of wishes){const key=w.topic||w.id;grouped.set(key,[...(grouped.get(key)||[]),w])}
  return <section id="lista" className="list-section">
- <div className="section-heading"><h2>Mi lista <span className="bubble">{wishes.length}</span></h2><span className="tiny muted"><LockKeyhole/>Privada</span></div>
+ <div className="section-heading"><h1>Mis deseos <span className="bubble">{wishes.length}</span></h1><span className="tiny muted"><LockKeyhole/>Privada</span></div>
+ {!!wishes.length&&<p className="st-summary">Al sumar un tema al mural, tu nombre y tu frase siguen privados.</p>}
  {!wishes.length&&<div className="blank"><div className="wish-icon"><Star/><Sparkles/></div><div><h3>Tu primer deseo va acá</h3><p>Cuando lo guardes, te vamos a mostrar si hay un círculo afín.</p></div></div>}
  {[...grouped.entries()].map(([key,items])=>{
  const topic=topics.find(t=>t.id===key);const matches=topic?circles.filter(c=>c.topic===topic.id&&(!c.disabled||c.alias)):[];
- const c=matches.find(g=>g.alias)||matches[0];
+ const c=matches.find(g=>g.alias)||matches.find(g=>!g.demo)||matches[0];
  return <article className="wish-card panel" key={key}>
- {topic&&<div className="topic"><TopicArt topic={topic.id}/><h3>{topic.name}</h3>{items.length>1&&<small><Count n={items.length} word="deseo"/></small>}</div>}
+ {topic&&<div className="topic"><Orb id={topic.id}/><h3>{topic.name}</h3>{items.length>1&&<small><Count n={items.length} word="deseo"/></small>}</div>}
  <ul>{items.map(w=><WishItem w={w} key={w.id}/>)}</ul>
+ <SharedControl w={items.find(w=>w.sharedTopic)??items[0]} compact/>
  {topic?<div className="reason">
- <div><Sparkles/><span>{c?<>En <strong>{c.title}</strong>{c.demo?" (ejemplo ficticio)":""} también quieren {topic.why}.</>:<>{topic.id.startsWith("private-")?"Estos deseos comparten una actividad y detalles concretos. Solo vos ves este tema.":"Una idea para este tema es "+topic.why+"."}</>}</span></div>
+ <div><Sparkles/><span>{c?<>La propuesta de <strong>{c.title}</strong>{c.demo?" (ejemplo ficticio)":""} es {topic.why}.</>:<>{topic.id.startsWith("private-")?"Estos deseos comparten una actividad y detalles concretos. Solo vos ves este tema.":"Una idea para este tema es "+topic.why+"."}</>}</span></div>
  {c?<button className="soft" onClick={()=>c.alias?go("room",c.id):show({kind:"join",c})}>{c.alias?"Abrir mi círculo":"Ver círculo"}</button>:<button className="soft" onClick={()=>show({kind:"create",topic:topic.id.startsWith("private-")?"new":topic.id})}><Plus/>Crear círculo</button>}
  </div>:<div className="unmatched">{items[0].safe?(items[0].manual?"Lo dejaste sin tema.":"Todavía no hay una afinidad clara. Podés dejarlo así."):"Si incluís datos sensibles, te recomendamos editarlos o borrar el deseo."}</div>}
  </article>
@@ -34,7 +37,7 @@ export function WishList(){
 function CircleCard({c,compact=false}:{c:CircleView,compact?:boolean}){
  const {data,show,go}=useBrindis();const topic=data.topics.find(t=>t.id===c.topic);
  return <article className={"circle-card"+(compact?" mini":" panel")}>
- <div className="circle-heading"><TopicArt topic={c.topic}/><div><h3>{c.title}</h3>
+ <div className="circle-heading"><Orb id={c.topic}/><div><h3>{c.title}</h3>
  <div className="meta"><span><UsersRound/><Count n={c.count} word="integrante"/></span>{c.demo&&<span className="sample">Ficticio</span>}{c.alias&&<span className="joined">Mi círculo</span>}</div></div></div>
  {!compact&&<><p>{c.goal}</p><span className="topic-text">{topic?.name}</span></>}
  {c.alias&&c.stats&&!compact&&<div className="plan-thumb"><span><CircleCheck/> {c.stats.done} de {c.stats.total} pasos</span>{c.tip&&<span>Hay una sugerencia</span>}</div>}
@@ -53,7 +56,7 @@ export function Browse(){
  <div className="searchbox"><Search/><input type="search" placeholder="Buscar un círculo" aria-label="Buscar un círculo" value={q} onChange={e=>search(e.target.value)}/></div>
  <button className="icon" aria-label="Actualizar círculos" title="Actualizar" onClick={refresh} disabled={busy}><RefreshCw/></button></div>
  {list.length?<div className="tiles">{list.map(c=><CircleCard c={c} key={c.id}/>)}</div>:<div className="blank"><Star/><p>{mode==="Afines"?"Todavía no hay un círculo con el mismo tema que tus deseos.":"No hay círculos en esta vista."} Podés explorar otros o crear el tuyo.</p></div>}
- <p className="notice"><HeartHandshake/>Los círculos marcados como ficticios incluyen participantes de ejemplo. Solo las acciones que hagas acá modifican el plan.</p>
+ {list.some(c=>c.demo)&&<p className="notice"><HeartHandshake/>Los círculos marcados como ficticios son ejemplos. Sumarse a un círculo no cambia el mural.</p>}
  </section>
 }
 function Moderate({c}:{c:CircleView}){

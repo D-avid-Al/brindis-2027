@@ -1,6 +1,7 @@
 import type { Metadata, Viewport } from "next";
 import "./globals.css";
 import "./noche.css";
+import "./temas.css";
 
 export const metadata: Metadata = {
   title: "Brindis · Deseos 2027",

@@ -9,7 +9,7 @@ async function request(req:Request){
   if(!user)return send({error:"Ingresá con tu cuenta para ver tus deseos."},401);
   if(!env.DB)return send({error:"La base todavía no está disponible."},503);
   const facilitator=!!env.BRINDIS_FACILITATOR_EMAIL && user.email.toLowerCase()===env.BRINDIS_FACILITATOR_EMAIL.trim().toLowerCase();
-  const api=service(env.DB,{uid:user.userId,facilitator});
+  const api=service(env.DB,{uid:user.userId,facilitator},{previewExamples:process.env.NODE_ENV==="development"});
   let id=new URL(req.url).searchParams.get("circle");
   if(req.method==="POST"){
    if(!req.headers.get("content-type")?.startsWith("application/json")||req.headers.get("x-brindis")!=="1"||req.headers.get("sec-fetch-site")==="cross-site")return send({error:"Solicitud no permitida."},403);

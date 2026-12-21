@@ -1,3 +1,4 @@
+import {labelFor,shareableTopic,visibleTotals} from "./temas.ts";
 import {partition} from "./partition.ts";
 import {catalog,demos,privateOnly,fold} from "./afinidad.ts";
 import {buenosAiresDay} from "./time.ts";
@@ -16,7 +17,7 @@ function field(v:unknown,max=160,min=1,shared=false){
 }
 const sid=()=>crypto.randomUUID();
 const defined=(id:string)=>catalog.find(x=>x.id===id);
-export function service(db:D1Database, actor: Actor) {
+export function service(db:D1Database, actor: Actor, {previewExamples=false}:{previewExamples?:boolean} = {}) {
  const {uid,facilitator}=actor;
  if(!uid)reject("Iniciá sesión para ver tu lista.",401);
  const prep=(q:string,...a:unknown[])=>db.prepare(q).bind(...a);
@@ -25,35 +26,42 @@ export function service(db:D1Database, actor: Actor) {
  const run=(q:string,...a:unknown[])=>prep(q,...a).run();
  const lookup=async(id:string):Promise<Circle>=>{
   const item=demos.find(x=>x.id===id);
-  if(item)return {...item,owner:""};
+  if(item&&(previewExamples||await member(id)))return {...item,owner:""};
   return await first<Circle>("SELECT id,topic,title,goal,owner FROM circles WHERE id=?",id)??reject("El círculo ya no está disponible.",404)
  };
  const member=async(c:string)=>first<{alias:string}>("SELECT alias FROM members WHERE circle=? AND uid=?",c,uid);
  const paused=async(...keys:string[])=>!!await first("SELECT subject FROM settings WHERE paused=1 AND subject IN ("+keys.map(()=>"?").join(",")+")",...keys);
  async function snapshot(){
-  const [mine,real,settings,stats,joined]=await Promise.all([
-   all<{id:string,body:string,preference:string|null}>("SELECT id,body,preference FROM wishes WHERE uid=? ORDER BY created DESC,rowid DESC",uid),
+  const [mine,real,settings,stats,joined,contributions]=await Promise.all([
+   all<{id:string,body:string,preference:string|null,sharedTopic:string|null}>("SELECT id,body,preference,shared_topic AS sharedTopic FROM wishes WHERE uid=? ORDER BY created DESC,rowid DESC",uid),
    all<Circle>("SELECT id,topic,title,goal,owner FROM circles ORDER BY created DESC"),
    all<{subject:string,paused:number,tip:string|null}>("SELECT subject,paused,tip FROM settings"),
    all<Stat>("WITH totals AS (SELECT circle,COUNT(*) AS total,SUM(done) AS done,SUM(CASE WHEN done=0 AND due<? THEN 1 ELSE 0 END) AS late,SUM(CASE WHEN done=0 AND volunteer IS NULL THEN 1 ELSE 0 END) AS free FROM steps GROUP BY circle) SELECT m.circle AS id,COUNT(*) AS n,coalesce(t.total,0) AS total,coalesce(t.done,0) AS done,coalesce(t.late,0) AS late,coalesce(t.free,0) AS free FROM members m LEFT JOIN totals t ON t.circle=m.circle GROUP BY m.circle",buenosAiresDay()),
-   all<{circle:string,alias:string}>("SELECT circle,alias FROM members WHERE uid=?",uid)
+   all<{circle:string,alias:string}>("SELECT circle,alias FROM members WHERE uid=?",uid),
+   all<{topic:string,participants:number}>(
+    "SELECT shared_topic AS topic,COUNT(DISTINCT uid) AS participants FROM wishes WHERE shared_topic IS NOT NULL GROUP BY shared_topic")
   ]);
   const setting=(k:string)=>settings.find(x=>x.subject===k);
   const active=real.filter(c=>!setting("c:"+c.id)?.paused);
-  const {wishes,topics:choices}=partition(mine,active,k=>!!setting("t:"+k)?.paused);
+  const topicPaused=(k:string)=>!!setting("t:"+k)?.paused;
+  const {wishes:grouped,topics:choices}=partition(mine,active,topicPaused);
+  const wishes=grouped.map((w,i)=>({...w,sharedTopic:mine[i].sharedTopic}));
+  const totals=visibleTotals(contributions,topicPaused);
   if(facilitator)for(const r of real)if(!choices.some(t=>t.id===r.topic))choices.push({id:r.topic,name:r.title,why:"revisar una propuesta compartida",paused:!!setting("t:"+r.topic)?.paused});
-  const circles=[...real,...demos.map(d=>({...d,owner:""}))].map(c=>{
+  // Only the server can enable fictional circles in development. Old memberships stay accessible.
+  const legacy=demos.filter(d=>(previewExamples||joined.some(m=>m.circle===d.id))&&!real.some(c=>c.id===d.id));
+  const circles=[...real,...legacy.map(d=>({...d,owner:""}))].map(c=>{
    const entry=setting("c:"+c.id);
    const mine=joined.find(m=>m.circle===c.id);
-   const d=demos.find(x=>x.id===c.id);
+   const d=legacy.find(x=>x.id===c.id);
    const s=stats.find(x=>x.id===c.id);
    const disabled=!!entry?.paused||!!setting("t:"+c.topic)?.paused;
    return {id:c.id,title:c.title,goal:c.goal,topic:c.topic,alias:mine?.alias||null,owner:c.owner===uid,
-    count:(s?.n||0)+(d?.count||0),demo:!!d,suggest:d?.suggest||"Elegir un momento para el primer encuentro",
+    count:s?.n||0,demo:!!d,suggest:d?.suggest||"Elegir un momento para el primer encuentro",
     paused:!!entry?.paused,disabled,tip:mine||facilitator?entry?.tip||null:null,
     stats:facilitator||mine?{total:s?.total||0,done:s?.done||0,late:s?.late||0,free:s?.free||0}:null}
   }).filter(c=>!c.disabled||c.alias||facilitator);
-  return {facilitator,wishes,circles,topics:choices}
+  return {facilitator,wishes,circles,topics:choices,totals}
  }
  async function room(id:string){
   if(!await member(id))reject();
@@ -69,11 +77,31 @@ export function service(db:D1Database, actor: Actor) {
   const id=typeof b.id==="string"?b.id:"";
   if(op==="add"||op==="edit"){
    const body=field(b.body,240,3);
-   if(op==="edit")await run("UPDATE wishes SET body=?,preference=NULL WHERE id=? AND uid=?",body,id,uid);
+   if(op==="edit")await run("UPDATE wishes SET body=?,preference=NULL,shared_topic=NULL WHERE id=? AND uid=?",body,id,uid);
    else await run("INSERT INTO wishes(id,uid,body,created) VALUES(?,?,?,?)",sid(),uid,body,now);
    return null
   }
   if(op==="delete"){await run("DELETE FROM wishes WHERE id=? AND uid=?",id,uid);return null}
+  if(op==="contribute"){
+   const topic=field(b.topic,80);
+   if(b.accept!==true||!labelFor(topic))reject("Confirmá el tema que querés aportar.",400);
+   const own=await first<{body:string,preference:string|null}>(
+    "SELECT body,preference FROM wishes WHERE uid=? AND id=?",uid,id);
+   if(!own)reject();
+   if(shareableTopic(own)!==topic)reject("El tema cambió. Revisá tu deseo antes de aportar.",409);
+   // Reject stale forms and simultaneous edits, including a pause between read and write.
+   const change=await run(
+    "UPDATE wishes SET shared_topic=? WHERE uid=? AND id=? AND body=? AND preference IS ? AND NOT EXISTS(SELECT 1 FROM settings WHERE subject=? AND paused=1)",
+    topic,uid,id,own.body,own.preference,"t:"+topic);
+   if(!change.meta.changes)reject("El tema ya no está disponible. Actualizá tu lista.",409);
+   return null
+  }
+  if(op==="retract"){
+   // Withdraw every duplicate for this actor, including temporarily hidden topics.
+   const topic=field(b.topic,80);
+   await run("UPDATE wishes SET shared_topic=NULL WHERE uid=? AND shared_topic=?",uid,topic);
+   return null
+  }
   if(op==="setTopic"){
    const topic=field(b.topic,80);
    const own=await first<{body:string}>("SELECT body FROM wishes WHERE id=? AND uid=?",id,uid);
@@ -85,7 +113,7 @@ export function service(db:D1Database, actor: Actor) {
      if(!c||await paused("c:"+c.id))reject();
     }
    }
-   await run("UPDATE wishes SET preference=? WHERE id=? AND uid=?",topic==="auto"?null:topic,id,uid);return null
+   await run("UPDATE wishes SET preference=?,shared_topic=NULL WHERE id=? AND uid=?",topic==="auto"?null:topic,id,uid);return null
   }
   if(op==="moderate"){
    if(!facilitator)reject();

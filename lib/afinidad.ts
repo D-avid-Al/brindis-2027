@@ -37,11 +37,11 @@ export const topics: readonly TopicRule[] = [
   ],
   [
     "run",
-    "Primeros kilómetros",
+    "Correr",
     "salir a correr con un ritmo que puedan sostener",
     /\b(trot\w*|running|runners?|maraton\w*|5k|10k|21k|corr(er|iendo|idas?|emos|i)|[0-9]+\s?km)\b/,
-    /\b(trot\w*|running|runners?|maraton\w*|5k|10k|21k|salir a correr|empezar a correr|volver a correr|arrancar a correr|animar\w* a correr|entrenar para correr|correr\s+(?:[0-9]+\s?k|mis primeros|unos|mas|mejor|en el|en la|por el|por la|sin ahogarme|media hora|todos los|a la|de cero)|kilometros? corriendo|corriendo\s+(?:en|por|[0-9]+))\b/,
-    /\b(programas?|riesgos?|marcos?|modelos?|experimentos?|codigo|scripts?|tests?|software|consultas?|simulaci\w*|procesos?|pipelines?|deploys?|en bici|bicicleta|tren|auto\w*|moto\w*|karting|f1|computadora|aplicaci\w*|servidor|mueble\w*|sillon\w*|mesa\w*|cama\w*|cortina\w*|fecha\w*|turno\w*|reunion\w*|voz|suerte|reloj|rutina|pendiente\w*|todo el dia|atras de|detras de|menos|viaj\w*|manej\w*|ruta|micro|avion)\b/,
+    /\b(trot\w*|running|runners?|maraton\w*|5k|10k|21k|^correr$|salir a correr|empezar a correr|volver a correr|arrancar a correr|animar\w* a correr|entrenar para correr|correr\s+(?:[0-9]+\s?(?:km|k|kilometros?)|mis primeros|unos|mas|mejor|en el|en la|por el|por la|sin ahogarme|media hora|todos los|a la|de cero)|kilometros? corriendo|corriendo\s+(?:en|por|[0-9]+))\b/,
+    /\b(programas?|riesgos?|marcos?|modelos?|experimentos?|codigo|scripts?|tests?|software|consultas?|simulaci\w*|procesos?|pipelines?|deploys?|plazos?|informes?|query|queries|reportes?|archivos?|sillas?|horarios?|rumores?|pruebas?|lotes?|versiones?|peligros?|vista|ecos?|hojas? de calculo|un poco mas tarde|en bici|bicicleta|tren|auto\w*|moto\w*|karting|f1|computadora|aplicaci\w*|servidor|mueble\w*|sillon\w*|mesa\w*|cama\w*|cortina\w*|fecha\w*|turno\w*|reunion\w*|voz|suerte|reloj|rutina|pendiente\w*|todo el dia|atras de|detras de|menos|viaj\w*|manej\w*|ruta|micro|avion)\b/,
   ],
   [
     "read",
@@ -211,7 +211,7 @@ export type Topic = (typeof catalog)[number];
 export function privateOnly(s: string) {
   return (
     /@|(?:\d[\s.()-]*){7}|https?:\/\/|www\./i.test(s) ||
-    /\b(dni|domicilio|diagnostico|depresion|terapia|enfermedad|ansiedad|adiccion|embarazo|tratamiento|sexual|religion|sueldo|despido|denuncia|acoso|suicidio|duelo|cancer|trauma|psiquiatra|medicacion|panico|discapacidad|deuda|salud mental|aborto|vih|identidad de genero|contraseña|contrasena)\b/.test(
+    /\b(dni|domicilio|diagnostico|depresion|terapia|enfermedad|clinica|diabetes|dolor|lesion|psicolog\w*|hospital|salud|medic\w*|peso|adelgazar|kilos|presion arterial|salario|politica|sindicato|telefono|whatsapp|contactame|correo|instagram|telegram|direccion|celular|mail|cp|pasaporte|afiliacion|identidad|sexualidad|adicciones|ansiedad|adiccion|embarazo|tratamiento|sexual|religion|sueldo|despido|denuncia|acoso|suicidio|duelo|cancer|trauma|psiquiatra|medicacion|panico|discapacidad|deuda|salud mental|aborto|vih|identidad de genero|contraseña|contrasena)\b/.test(
       fold(s),
     )
   );
@@ -226,7 +226,7 @@ export function classify(s: string): string | null {
   if (
     privateOnly(s) ||
     /\b(?:comprar|vender|regalar)\b/.test(intentCheck) ||
-    /\b(no quiero|no deseo|no me|no busco|no pienso|no planeo|no voy a|quiero evitar|preferiria no|abandonar|sin ganas|dejar de|evitar|nunca|odio|quizas|tal vez|no se si|en vez de|sin hacer)\b/.test(
+    /\b(no (?:hacer |salir a )?(?:correr|trotar|caminar|nadar|leer|hablar)|dejar (?:el running|la natacion|la lectura)|no quiero|no deseo|no me|no busco|no pienso|no planeo|no voy a|quiero evitar|preferiria no|abandonar|sin ganas|dejar de|evitar|nunca|odio|quizas|tal vez|no se si|en vez de|sin hacer)\b/.test(
       intentCheck,
     )
   ) {
@@ -247,7 +247,6 @@ export const demos = [
     title: "Café en inglés",
     goal: "Charlar 15 minutos por semana en inglés, sin corregirnos a cada rato.",
     suggest: "Reservar 15 minutos para una ronda de presentaciones en inglés",
-    count: 3,
   },
   {
     id: "verde",
@@ -255,7 +254,6 @@ export const demos = [
     title: "De semilla a balcón",
     goal: "Cultivar nuestra primera planta comestible en una maceta.",
     suggest: "Elegir una semilla y buscar un rincón con buena luz",
-    count: 2,
   },
   {
     id: "parque",
@@ -263,7 +261,6 @@ export const demos = [
     title: "Kilómetro cero",
     goal: "Completar juntos los primeros 5 km, alternando caminata y trote.",
     suggest: "Acordar una primera vuelta corta a ritmo de charla",
-    count: 4,
   },
   {
     id: "pagina",
@@ -271,6 +268,5 @@ export const demos = [
     title: "Una página más",
     goal: "Leer una novela corta por mes y conversar sobre el final.",
     suggest: "Proponer tres lecturas cortas y elegir una en grupo",
-    count: 3,
   },
 ];

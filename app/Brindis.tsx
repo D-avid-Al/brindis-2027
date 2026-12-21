@@ -9,7 +9,6 @@ import {
   LockKeyhole,
   RefreshCw,
   SlidersHorizontal,
-  Stars,
   UsersRound,
 } from "lucide-react";
 import type { State, Room } from "../lib/service";
@@ -17,7 +16,10 @@ import { Context, useBrindis, type Screen, type Modal } from "./shared";
 import { WishList, Browse, Facilitation } from "./Home";
 import { CircleRoom } from "./CircleRoom";
 import { Dialogs } from "./Dialogs";
-import { Portada, Guia } from "./Cielo";
+import { Portada } from "./Cielo";
+import { Guia } from "./GuiaBrindis";
+import { Poster } from "./Poster";
+import { Brillo } from "./Temas";
 import Fireworks from "./Fireworks";
 import { Deseo } from "./Deseo";
 
@@ -26,7 +28,9 @@ function PortadaVideo() {
   const [ready, setReady] = useState(false);
 
   useEffect(() => {
-    const motion = window.matchMedia("(prefers-reduced-motion: reduce)");
+    // The approved movie is landscape. Keep the full Obelisk in view in portrait
+    // and skip the video download for reduced-motion and narrow viewports.
+    const motion = window.matchMedia("(prefers-reduced-motion: reduce), (max-aspect-ratio: 3/4)");
     const sync = () => {
       setAnimate(!motion.matches);
       if (motion.matches) setReady(false);
@@ -47,14 +51,16 @@ function PortadaVideo() {
       playsInline
       disablePictureInPicture
       tabIndex={-1}
+      aria-hidden="true"
       onPlaying={() => setReady(true)}
       onError={() => setReady(false)}
+      onWaiting={() => setReady(false)}
     />
   );
 }
 
 type Stage = "cover" | "tutorial" | "app";
-const tutorialKey = "brindis:tutorial:v2";
+const tutorialKey = "brindis:tutorial:temas-v1";
 function seen() {
   try {
     return localStorage.getItem(tutorialKey) === "done";
@@ -113,9 +119,14 @@ function Top({ replay, cover }: { replay: () => void; cover: () => void }) {
         onClick={cover}
         disabled={busy}
       >
-        <Stars aria-hidden /> Brindis
+        <Brillo /> Brindis
       </button>
+      <span className="st-brand">TELUS Digital</span>
       <div className="pocket" ref={box}>
+        <button type="button" className="st-replay" disabled={busy} onClick={replay}
+          aria-label="Volver a ver la guía" title="Volver a ver la guía">
+          <CircleHelp aria-hidden /><span>Guía</span>
+        </button>
         <button className="mybook" disabled={busy} onClick={() => go("list")}>
           <BookOpen aria-hidden /> Mis deseos
           {data.wishes.length > 0 && <span className="book-count">{data.wishes.length}</span>}
@@ -148,9 +159,6 @@ function Top({ replay, cover }: { replay: () => void; cover: () => void }) {
                 <SlidersHorizontal /> Facilitación
               </button>
             )}
-            <button onClick={replay}>
-              <CircleHelp /> Volver a ver la guía
-            </button>
             <button onClick={() => show({ kind: "help" })}>
               <LockKeyhole /> Privacidad y afinidad
             </button>
@@ -173,6 +181,7 @@ export default function Brindis({tester=false}:{tester?:boolean}) {
   const [error, warn] = useState("");
   const [busy, wait] = useState(false);
   const [auth, login] = useState(false);
+  const [unavailableRoom, denyRoom] = useState(false);
   const [screen, screenTo] = useState<Screen>("home");
   const [modal, dialog] = useState<Modal | null>(null);
   const [toast, message] = useState("");
@@ -214,12 +223,14 @@ export default function Brindis({tester=false}:{tester?:boolean}) {
   ) {
     if (locked.current) return false;
     locked.current = true;
+    denyRoom(false);
     wait(true);
     warn("");
     try {
       const url = "/api/brindis" + (circle ? "?circle=" + encodeURIComponent(circle) : "");
       const res = await fetch(url, {
         cache: "no-store",
+        signal: AbortSignal.timeout(15000),
         ...(action
           ? {
               method: "POST",
@@ -229,6 +240,20 @@ export default function Brindis({tester=false}:{tester?:boolean}) {
           : {}),
       });
       login(res.status === 401);
+      if ((res.status === 403 || res.status === 404) && circle) {
+        denyRoom(true);
+        open(null);
+        if (screen === "room") screenTo("home");
+      }
+      if (res.status === 401) {
+        // Expiration must also remove the last private response and any open form.
+        set(undefined);
+        open(null);
+        dialog(null);
+        type("");
+        resultTo("");
+        message("");
+      }
       if (!res.headers.get("content-type")?.includes("application/json")) {
         throw new Error("No se pudo abrir tu lista. Recargá la página.");
       }
@@ -260,7 +285,9 @@ export default function Brindis({tester=false}:{tester?:boolean}) {
       warn(
         e instanceof Error && e.name === "Error"
           ? e.message
-          : "No pudimos conectar. Revisá la conexión y recargá.",
+          : action
+            ? "No pudimos confirmar el cambio. Actualizá la vista antes de repetirlo."
+            : "No pudimos conectar. Revisá tu conexión y volvé a intentar.",
       );
       return false;
     } finally {
@@ -281,6 +308,8 @@ export default function Brindis({tester=false}:{tester?:boolean}) {
     setFadingPyro(false);
     history.pushState(null, "", location.pathname + location.search);
     stageTo("cover");
+    set(undefined);
+    open(null);
     warn("");
     dialog(null);
     focusStage();
@@ -291,7 +320,6 @@ export default function Brindis({tester=false}:{tester?:boolean}) {
     if (!guided.current && !seen()) {
       stageTo("tutorial");
       focusStage();
-      if (!data) void request(undefined, undefined, undefined, undefined, false);
       return;
     }
     stageTo("app");
@@ -299,13 +327,15 @@ export default function Brindis({tester=false}:{tester?:boolean}) {
     resultTo("");
     if (location.hash !== "#deseos") history.pushState(null, "", "#deseos");
     focusStage();
-    if (!data) void request(undefined, undefined, undefined, "home", false);
   }
 
   function enter() {
     if (locked.current || leavingCover) return;
-    // Precargar datos durante la transición para que el ingreso se sienta instantáneo
-    if (!data) void request(undefined, undefined, undefined, undefined, false);
+    // One fresh read per entry, even if the cover or the guide lasts longer than the request.
+    set(undefined);
+    open(null);
+    login(false);
+    void request(undefined, undefined, undefined, undefined, false);
     if (stage === "cover" && !prefersReducedMotion()) {
       setLeavingCover(true);
       setFadingPyro(true);
@@ -333,11 +363,11 @@ export default function Brindis({tester=false}:{tester?:boolean}) {
     resultTo("");
     if (location.hash !== "#deseos") history.pushState(null, "", "#deseos");
     focusStage();
-    if (!data) void request(undefined, undefined, undefined, "home", false);
   }
 
   function loadPage() {
     const h = window.location.hash;
+    if (!h || h === "#portada") { set(undefined); open(null); }
     const match = /^#circulo\/([a-z0-9-]+)$/.exec(h);
     clearTimeout(transitionTimer.current);
     clearTimeout(pyroTimer.current);
@@ -405,19 +435,27 @@ export default function Brindis({tester=false}:{tester?:boolean}) {
       }
     : null;
 
+  function retry() {
+    if (unavailableRoom) void request(undefined, undefined, undefined, "home");
+    else if (!data) loadPage();
+    else void request(undefined, room?.id);
+  }
+
   const issue =
     error && !modal ? (
-      <div role="alert" className="problem">
-        {error}{" "}
+      <div role="alert" className={"st-issue" + (auth ? " st-signin" : "")}>
+        {auth && <><LockKeyhole aria-hidden/><h1>Tu lista es privada</h1></>}
+        <p>{error}</p>
         {auth ? (
-          <a href="/signin-with-chatgpt?return_to=%2F" target="_top">
+          <a className="st-btn" href="/signin-with-chatgpt?return_to=%2F%23deseos" target="_top">
             Iniciar sesión
           </a>
         ) : (
-          <button onClick={() => request(undefined, undefined, undefined, "home")}>
-            <RefreshCw /> Volver a intentar
+          <button disabled={busy} onClick={retry}>
+            <RefreshCw aria-hidden/> {unavailableRoom ? "Volver a mis deseos" : data ? "Actualizar vista" : "Volver a intentar"}
           </button>
         )}
+        {!data && <button type="button" className="st-link" onClick={cover} disabled={busy}>Volver a la portada</button>}
       </div>
     ) : null;
 
@@ -431,7 +469,7 @@ export default function Brindis({tester=false}:{tester?:boolean}) {
       {primary ? (
         <>
           <div className="sky" aria-hidden="true">
-            <img className={stage==="cover"?"portada-ciudad":undefined} src={stage==="cover"?"/brindis-ciudad-oficina.webp":"/avenida.webp"} alt="" width={stage==="cover"?1536:2560} height={stage==="cover"?1024:1440} fetchPriority="high" />
+            <Poster />
             {stage === "cover" && <PortadaVideo />}
             <Fireworks active={stage === "cover" && !leavingCover} fading={fadingPyro} />
           </div>
@@ -469,7 +507,7 @@ export default function Brindis({tester=false}:{tester?:boolean}) {
               />
             </div>
           ) : (
-            <div className="waiting">{issue || <p role="status">Preparando tu cielo de deseos…</p>}</div>
+            <div className="waiting">{issue || <p className="st-loading" role="status"><Brillo/> Abriendo tu lista…</p>}</div>
           )}
         </>
       ) : (
@@ -479,9 +517,7 @@ export default function Brindis({tester=false}:{tester?:boolean}) {
               <button disabled={busy} onClick={() => go("home")}>
                 <ArrowLeft /> Volver a escribir
               </button>
-              <span>
-                Brindis <i>2027</i>
-              </span>
+              <span><Brillo/> Brindis 2027</span>
               <button onClick={() => show({ kind: "help" })} aria-label="Privacidad y afinidad">
                 <CircleHelp />
               </button>
