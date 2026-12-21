@@ -1,5 +1,5 @@
 "use client";
-import { useEffect, useEffectEvent, useRef, useState } from "react";
+import { lazy, Suspense, useEffect, useEffectEvent, useRef, useState } from "react";
 import {
   ArrowLeft,
   BookOpen,
@@ -22,6 +22,9 @@ import { Poster } from "./Poster";
 import { Brillo } from "./Temas";
 import Fireworks from "./Fireworks";
 import { Deseo } from "./Deseo";
+
+import type { BrindisAuth } from "../lib/firebase-settings";
+const FirebaseSignIn = lazy(() => import("./FirebaseSignIn").then((m) => ({default: m.FirebaseSignIn})));
 
 function PortadaVideo() {
   const [animate, setAnimate] = useState(false);
@@ -85,7 +88,7 @@ const href = (area: Screen, id?: string) =>
           ? "#facilitacion"
           : "#deseos";
 
-function Top({ replay, cover }: { replay: () => void; cover: () => void }) {
+function Top({ replay, cover, logOut }: { replay: () => void; cover: () => void; logOut?: () => void }) {
   const { data, busy, go, show } = useBrindis();
   const [menu, toggle] = useState(false);
   const anchor = useRef<HTMLButtonElement>(null);
@@ -168,6 +171,7 @@ function Top({ replay, cover }: { replay: () => void; cover: () => void }) {
             <button onClick={() => show({ kind: "help" })}>
               <LockKeyhole /> Privacidad y afinidad
             </button>
+            {logOut && <button type="button" disabled={busy} onClick={logOut}>Cerrar sesión</button>}
             <small>
               Prototipo privado de Brindis · No es un lanzamiento oficial de TELUS Digital.
             </small>
@@ -178,7 +182,9 @@ function Top({ replay, cover }: { replay: () => void; cover: () => void }) {
   );
 }
 
-export default function Brindis({ tester = false }: { tester?: boolean }) {
+export default function Brindis({ tester = false, signIn }: { tester?: boolean; signIn: BrindisAuth }) {
+  const firebase = signIn.mode === "firebase" ? signIn.options : null;
+  const sessionVersion = useRef(0);
   const [stage, stageTo] = useState<Stage>("cover");
   const [leavingCover, setLeavingCover] = useState(false);
   const [fadingPyro, setFadingPyro] = useState(false);
@@ -237,19 +243,33 @@ export default function Brindis({ tester = false }: { tester?: boolean }) {
     denyRoom(false);
     wait(true);
     warn("");
+    const version = sessionVersion.current;
     try {
+      const headers = new Headers();
+      if (firebase) {
+        const { firebaseAuth } = await import("../lib/firebase-browser");
+        const auth = firebaseAuth(firebase);
+        await auth.authStateReady();
+        const token = await auth.currentUser?.getIdToken();
+        if (token) headers.set("Authorization", "Bearer " + token);
+      }
+      if (action) {
+        headers.set("Content-Type", "application/json");
+        headers.set("X-Brindis", "1");
+      }
       const url = "/api/brindis" + (circle ? "?circle=" + encodeURIComponent(circle) : "");
       const res = await fetch(url, {
         cache: "no-store",
+        headers,
         signal: AbortSignal.timeout(15000),
         ...(action
           ? {
               method: "POST",
-              headers: { "Content-Type": "application/json", "X-Brindis": "1" },
               body: JSON.stringify(action),
             }
           : {}),
       });
+      if (version !== sessionVersion.current) return false;
       login(res.status === 401);
       if ((res.status === 403 || res.status === 404) && circle) {
         denyRoom(true);
@@ -269,6 +289,7 @@ export default function Brindis({ tester = false }: { tester?: boolean }) {
         throw new Error("No se pudo abrir tu lista. Recargá la página.");
       }
       const obj = (await res.json()) as { state: State; room: Room | null; error?: string };
+      if (version !== sessionVersion.current) return false;
       if (!res.ok) throw Error(obj.error || "Revisá los datos y volvé a intentar.");
       const prevIds = new Set(data?.wishes.map((old) => old.id) || []);
       set(obj.state);
@@ -293,6 +314,7 @@ export default function Brindis({ tester = false }: { tester?: boolean }) {
       if (notice) say(notice);
       return true;
     } catch (e) {
+      if (version !== sessionVersion.current) return false;
       warn(
         e instanceof Error && e.name === "Error"
           ? e.message
@@ -396,6 +418,13 @@ export default function Brindis({ tester = false }: { tester?: boolean }) {
       return;
     }
     stageTo("app");
+    if (firebase && new URL(location.href).searchParams.get("brindis-login") === "1") {
+      set(undefined);
+      open(null);
+      login(true);
+      warn("Confirmá tu acceso por correo.");
+      return;
+    }
     if (match) void request(undefined, match[1], undefined, undefined, false);
     else {
       void request(
@@ -422,6 +451,9 @@ export default function Brindis({ tester = false }: { tester?: boolean }) {
   useEffect(() => {
     let active = true;
     const back = () => syncHistory();
+    if (new URL(location.href).searchParams.get("brindis-login") === "1" && !location.hash) {
+      history.replaceState(null, "", location.pathname + location.search + "#deseos");
+    }
     if (location.hash)
       queueMicrotask(() => {
         if (active) back();
@@ -435,6 +467,43 @@ export default function Brindis({ tester = false }: { tester?: boolean }) {
       clearTimeout(pyroTimer.current);
     };
   }, []);
+
+  const clearFirebaseSession = useEffectEvent(() => {
+    sessionVersion.current += 1;
+    set(undefined);
+    open(null);
+    dialog(null);
+    type("");
+    resultTo("");
+    message("");
+    login(true);
+    warn("Iniciá sesión para ver tus deseos.");
+  });
+  useEffect(() => {
+    if (!firebase) return;
+    let mounted = true;
+    let unsub: (() => void) | undefined;
+    let previous: string | undefined;
+    void import("../lib/firebase-browser").then(({firebaseAuth}) => {
+      if (!mounted) return;
+      unsub = firebaseAuth(firebase).onAuthStateChanged((user) => {
+        if (previous && previous !== user?.uid) clearFirebaseSession();
+        previous = user?.uid;
+      });
+    }).catch(() => {});
+    return () => { mounted = false; unsub?.(); };
+  }, [firebase]);
+
+  async function logOut() {
+    if (!firebase || locked.current) return;
+    try {
+      const {firebaseAuth} = await import("../lib/firebase-browser");
+      await firebaseAuth(firebase).signOut();
+      cover();
+    } catch {
+      warn("No pudimos cerrar la sesión. Probá de nuevo.");
+    }
+  }
 
   function go(area: Screen, id?: string) {
     if (locked.current) return;
@@ -473,7 +542,11 @@ export default function Brindis({ tester = false }: { tester?: boolean }) {
           </>
         )}
         <p>{error}</p>
-        {auth ? (
+        {auth && firebase ? (
+          <Suspense fallback={<p role="status">Cargando opciones de acceso.</p>}>
+            <FirebaseSignIn options={firebase} onSignedIn={loadPage} />
+          </Suspense>
+        ) : auth && signIn.mode === "sites" ? (
           <a className="st-btn" href="/signin-with-chatgpt?return_to=%2F%23deseos" target="_top">
             Iniciar sesión
           </a>
@@ -521,6 +594,7 @@ export default function Brindis({ tester = false }: { tester?: boolean }) {
                   focusStage();
                 }}
                 cover={cover}
+                logOut={firebase ? () => void logOut() : undefined}
               />
               <Deseo
                 value={value}

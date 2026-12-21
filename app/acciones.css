@@ -108,3 +108,22 @@
   .cinema :is(.enter, .gold, .st-btn, .st-field button):not(:disabled):hover,
   .cinema :is(.enter, .gold):hover svg { transform: none; }
 }
+
+.st-firebase {
+  display: grid;
+  width: min(100%, 350px);
+  margin-inline: auto;
+  gap: 12px;
+}
+.st-firebase form { display: grid; gap: 8px; text-align: left; }
+.st-firebase input {
+  width: 100%;
+  min-height: 46px;
+  padding: 8px 12px;
+  border: 1px solid #d3afd784;
+  background: #271633;
+  color: #fff1e8;
+  border-radius: 12px;
+}
+.st-firebase p:empty { display: none; }
+.st-firebase .st-btn { width: 100%; }

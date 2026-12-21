@@ -1,1 +1,1 @@
-declare namespace Cloudflare { interface Env { DB?: D1Database; BUCKET?: R2Bucket; BRINDIS_FACILITATOR_EMAIL?: string } }
+declare namespace Cloudflare { interface Env { DB?: D1Database; BUCKET?: R2Bucket; BRINDIS_FACILITATOR_EMAIL?: string; BRINDIS_AUTH_PROVIDER?: string; FIREBASE_PROJECT_ID?: string; FIREBASE_API_KEY?: string; FIREBASE_AUTH_DOMAIN?: string; FIREBASE_APP_ID?: string } }
