@@ -3,7 +3,7 @@ import { useEffect, useRef, useState, type ReactNode } from "react";
 import { ArrowUp, FlaskConical, LockKeyhole, PenLine, RefreshCw, Sparkles, X } from "lucide-react";
 import { useBrindis } from "./shared";
 import { createAlias } from "./Dialogs";
-import { Mural, Recommendation } from "./Temas";
+import { EmptyMuralActions, Mural, Recommendation } from "./Temas";
 import type { CircleView } from "../lib/service";
 
 const testCases = [
@@ -139,6 +139,7 @@ export function Deseo({
   const wish = data.wishes.find((w) => w.id === result);
   const current = wish?.id || selected;
   const recent = data.wishes.slice(0, 3);
+  const emptyMural = !saving && !joining && !wish && !selected && data.totals.length === 0;
   const valid = value.trim().replace(/\s+/g, " ").length >= 3 && !busy && !saving;
 
   function focusInput() {
@@ -199,7 +200,7 @@ export function Deseo({
   }
 
   return (
-    <div className="st-studio">
+    <div className={"st-studio" + (emptyMural ? " st-studio--empty" : "")}>
       <div
         className="st-content"
         tabIndex={-1}
@@ -230,14 +231,7 @@ export function Deseo({
             back={closeResult}
           />
         ) : (
-          <Mural
-            preview={tester}
-            choose={chooseTopic}
-            idea={(s) => {
-              if (!value.trim()) type(s);
-              focusInput();
-            }}
-          />
+          <Mural preview={tester} choose={chooseTopic} />
         )}
         {problem}
       </div>
@@ -249,7 +243,7 @@ export function Deseo({
             void save();
           }}
         >
-          <label htmlFor="deseo">{wish ? "¿Otro deseo?" : "¿Qué deseás vos?"}</label>
+          <label htmlFor="deseo" className={emptyMural ? "st-compose-label-hidden" : undefined}>{wish ? "¿Otro deseo?" : "¿Qué deseás vos?"}</label>
           <div className="st-field">
             <PenLine aria-hidden />
             <textarea
@@ -298,6 +292,10 @@ export function Deseo({
           </p>
         </form>
       )}
+      {emptyMural && <EmptyMuralActions idea={(s) => {
+        if (!value.trim()) type(s);
+        focusInput();
+      }} />}
       {!joining && (recent.length > 0 || (tester && !current)) && (
         <div className="st-aux">
           {!joining && !saving && recent.length > 0 && (

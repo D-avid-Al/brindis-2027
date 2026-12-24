@@ -334,11 +334,9 @@ function SkyMap({ items, pick }: { items: TopicTotal[]; pick: (id: string) => vo
 
 export function Mural({
   choose,
-  idea,
   preview = false,
 }: {
   choose: (key: string) => void;
-  idea: (s: string) => void;
   preview?: boolean;
 }) {
   const {
@@ -356,7 +354,7 @@ export function Mural({
         <p className="st-preview">Prueba local con datos ficticios</p>
       )}
       <h1>
-        Lo que queremos <em>para 2027</em>
+        {totals.length > 0 ? <>Lo que queremos <em>para 2027</em></> : <>¿Qué deseás <em>para 2027?</em></>}
       </h1>
       {totals.length > 0 ? (
         <>
@@ -399,30 +397,35 @@ export function Mural({
           )}
         </>
       ) : (
-        <div className="st-empty">
-          <p>Todavía no hay temas compartidos.</p>
-          <p>El mural se arma con los temas que elegimos compartir.</p>
-          <p className="st-ideas-title">¿Necesitás una idea?</p>
-          <div className="st-ideas">
-            {(
-              [
-                "Correr 5 km",
-                "Hablar inglés con confianza",
-                "Armar una huerta en el balcón",
-              ] as const
-            ).map((label) => (
-              <button key={label} type="button" onClick={() => idea(label)} disabled={busy}>
-                <Plus aria-hidden />
-                {label}
-              </button>
-            ))}
-          </div>
-          <button className="st-link" type="button" onClick={refresh} disabled={busy}>
-            <RefreshCw aria-hidden />
-            Actualizar temas
-          </button>
+        <div className="st-empty st-empty-intro">
+          <p>Empezá con algo que te gustaría cumplir este año. Vos elegís qué compartir.</p>
         </div>
       )}
     </section>
+  );
+}
+
+export function EmptyMuralActions({ idea }: { idea: (s: string) => void }) {
+  const { busy, refresh } = useBrindis();
+  return (
+    <div className="st-empty-actions">
+      <div className="st-inspiration" aria-label="Ideas para inspirarte">
+        <span>Ideas para empezar</span>
+        <div className="st-inspiration-list">
+          {([{ label: "Correr 5 km", Icon: Footprints }, { label: "Hablar inglés con confianza", Icon: MessageCircle }, { label: "Armar una huerta", Icon: Sprout }] as const).map(({label, Icon}) => (
+            <button key={label} type="button" onClick={() => idea(label)} disabled={busy}>
+              <Icon aria-hidden />{label}<Plus className="st-idea-plus" aria-hidden />
+            </button>
+          ))}
+        </div>
+      </div>
+      <div className="st-mural-status">
+        <div className="st-mural-status-copy">
+          <UsersRound aria-hidden />
+          <div><strong>Mural del equipo</strong><span>Todavía no hay temas compartidos.</span></div>
+        </div>
+        <button type="button" onClick={refresh} disabled={busy} aria-label="Actualizar temas" title="Actualizar temas"><RefreshCw aria-hidden /></button>
+      </div>
+    </div>
   );
 }
