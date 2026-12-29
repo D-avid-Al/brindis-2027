@@ -1,7 +1,7 @@
 "use client";
 
 import { useEffect, useRef, useState, type FormEvent } from "react";
-import { GoogleAuthProvider, isSignInWithEmailLink, sendSignInLinkToEmail, signInWithEmailLink, signInWithPopup } from "firebase/auth";
+import { GoogleAuthProvider, getRedirectResult, isSignInWithEmailLink, sendSignInLinkToEmail, signInWithEmailLink, signInWithPopup, signInWithRedirect } from "firebase/auth";
 import { firebaseAuth } from "../lib/firebase-browser";
 import type { FirebaseOptions } from "../lib/firebase-settings";
 
@@ -33,6 +33,7 @@ export function FirebaseSignIn({ options, onSignedIn }: { options: FirebaseOptio
   useEffect(() => {
     if (tried.current) return;
     tried.current = true;
+    void getRedirectResult(firebaseAuth(options)).then(result => { if (result?.user) callback.current(); }).catch(() => setStatus("No pudimos completar la redirección de Google. Volvé a intentar."));
     if (!isSignInWithEmailLink(firebaseAuth(options), location.href)) return;
     const address = savedEmail();
     queueMicrotask(() => {
@@ -70,11 +71,18 @@ export function FirebaseSignIn({ options, onSignedIn }: { options: FirebaseOptio
     if (busy) return;
     setBusy(true);
     setStatus("");
-    try { await signInWithPopup(firebaseAuth(options), new GoogleAuthProvider()); callback.current(); }
-    catch (error) {
+    try {
+      const auth = firebaseAuth(options);
+      const provider = new GoogleAuthProvider();
+      if (typeof window.open !== "function") { await signInWithRedirect(auth, provider); return; }
+      await signInWithPopup(auth, provider);
+      callback.current();
+    } catch (error) {
       const code = typeof error === "object" && error && "code" in error && typeof error.code === "string" && /^auth\/[a-z-]+$/.test(error.code) ? error.code : "auth/unknown";
-      const detail = code === "auth/unknown" && error instanceof Error ? error.name + ": " + error.message.replace(/https?:\/\/\S+|[A-Za-z0-9_-]{25,}|[^\s@]+@[^\s@]+/g, "[oculto]").slice(0, 160) : code;
-      setStatus("No se pudo completar el acceso con Google (" + detail + "). Permití la ventana emergente o probá con tu correo.");
+      if (code === "auth/popup-blocked") {
+        try { await signInWithRedirect(firebaseAuth(options), new GoogleAuthProvider()); return; } catch {}
+      }
+      setStatus("No se pudo completar el acceso con Google (" + code + "). Volvé a intentar.");
     } finally { setBusy(false); }
   }
 
