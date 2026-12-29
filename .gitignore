@@ -46,3 +46,4 @@ yarn-error.log*
 
 # Local Sites deployment binding
 /.openai/hosting.json
+/.vercel/

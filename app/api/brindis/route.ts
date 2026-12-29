@@ -1,21 +1,19 @@
 import {authSettings} from "../../../lib/firebase-settings";
 import {verifyFirebaseIdentity} from "../../../lib/firebase-identity";
-import {env} from "cloudflare:workers";
-import {getChatGPTUser} from "../../chatgpt-auth";
+import {configuredD1} from "../../../lib/d1-http";
 import {service,Refused} from "../../../lib/service";
 export const dynamic="force-dynamic";
 function send(body:unknown,status=200){return Response.json(body,{status,headers:{"Cache-Control":"private, no-store, max-age=0","Vary":"Cookie","X-Content-Type-Options":"nosniff"}})}
 async function request(req:Request){
  try{
-  const auth=authSettings(env);
-  if(auth.mode==="firebase"&&!auth.options)return send({error:"El acceso todavía no está configurado."},503);
-  const user=auth.mode==="firebase"&&auth.options
-    ? await verifyFirebaseIdentity(req.headers.get("authorization"),auth.options.projectId)
-    : await getChatGPTUser();
+  const auth=authSettings({...process.env,BRINDIS_AUTH_PROVIDER:"firebase"});
+  if(auth.mode!=="firebase"||!auth.options)return send({error:"El acceso todavía no está configurado."},503);
+  const user=await verifyFirebaseIdentity(req.headers.get("authorization"),auth.options.projectId);
   if(!user)return send({error:"Ingresá con tu cuenta para ver tus deseos."},401);
-  if(!env.DB)return send({error:"La base todavía no está disponible."},503);
-  const facilitator=!!env.BRINDIS_FACILITATOR_EMAIL && user.email.toLowerCase()===env.BRINDIS_FACILITATOR_EMAIL.trim().toLowerCase();
-  const api=service(env.DB,{uid:user.userId,facilitator},{previewExamples:process.env.NODE_ENV==="development"});
+  const db=configuredD1();
+  if(!db)return send({error:"La base todavía no está disponible."},503);
+  const facilitator=!!process.env.BRINDIS_FACILITATOR_EMAIL && user.email.toLowerCase()===process.env.BRINDIS_FACILITATOR_EMAIL.trim().toLowerCase();
+  const api=service(db,{uid:user.userId,facilitator},{previewExamples:process.env.NODE_ENV==="development"});
   let id=new URL(req.url).searchParams.get("circle");
   if(req.method==="POST"){
    if(!req.headers.get("content-type")?.startsWith("application/json")||req.headers.get("x-brindis")!=="1"||req.headers.get("sec-fetch-site")==="cross-site")return send({error:"Solicitud no permitida."},403);
