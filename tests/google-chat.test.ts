@@ -19,3 +19,17 @@ test("No crea un espacio si la cuenta autorizada no coincide",async()=>{
  await assert.rejects(createGoogleChatSpace(input,response as typeof fetch),/misma cuenta/);
  assert.equal(calls,1);
 });
+test("La prueba sin invitados usa spaces.create y devuelve diagnóstico seguro",async()=>{
+ const requests:string[]=[];
+ const fake:typeof fetch=async (url, init)=>{
+  requests.push(String(url));
+  if(String(url).includes("userinfo"))return Response.json({email:"owner@example.com",email_verified:true});
+  assert.equal(String(url),"https://chat.googleapis.com/v1/spaces?requestId=pilot-id");
+  const data=JSON.parse(String(init?.body));
+  assert.equal(data.spaceType,"SPACE");assert.equal(data.externalUserAllowed,false);
+  assert.equal(data.memberships,undefined);
+  return Response.json({error:{status:"NOT_FOUND",message:"Google Chat app not configured",details:[{reason:"CHAT_APP_NOT_CONFIGURED"}]}},{status:404});
+ };
+ await assert.rejects(()=>createGoogleChatSpace({token:"ya29.ABCDEFGHIJKLMNOPQRSTUVWXYZ",owner:"owner@example.com",topic:"pilot",name:"Prueba",emails:[],requestId:"pilot-id",externalUserAllowed:false},fake),/configurar la aplicación.*404 \/ NOT_FOUND \/ CHAT_APP_NOT_CONFIGURED/);
+ assert.equal(requests.length,2);
+});

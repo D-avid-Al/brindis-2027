@@ -12,14 +12,26 @@ export async function createGoogleChatSpace({token,owner,topic,name,emails,reque
  const members=[...new Set(emails.map(connectionEmail).filter((email):email is string=>!!email&&email!==connectionEmail(owner)))];
  // The official setup API allows 49 initial invitees; the space itself is not capped at 50.
  const displayName=("Deseos 2027 · "+name+" · "+topic.slice(-6)).slice(0,128);
- const response=await request("https://chat.googleapis.com/v1/spaces:setup",{
+ const spaceRequest={spaceType:"SPACE",displayName,externalUserAllowed,spaceDetails:{description:"Grupo de afinidad de Deseos 2027"}};
+ const empty=members.length===0;
+ const endpoint=empty?"https://chat.googleapis.com/v1/spaces?requestId="+encodeURIComponent(requestId):"https://chat.googleapis.com/v1/spaces:setup";
+ const response=await request(endpoint,{
   method:"POST",headers:{...headers,"Content-Type":"application/json"},cache:"no-store",signal:AbortSignal.timeout(18000),
-  body:JSON.stringify({space:{spaceType:"SPACE",displayName,externalUserAllowed,spaceDetails:{description:"Grupo de afinidad de Deseos 2027"}},requestId,memberships:members.slice(0,49).map(email=>({member:{name:"users/"+email,type:"HUMAN"}}))})
+  body:JSON.stringify(empty?spaceRequest:{space:spaceRequest,requestId,memberships:members.slice(0,49).map(email=>({member:{name:"users/"+email,type:"HUMAN"}}))})
  });
  if(!response.ok){
-  if(response.status===403||response.status===401)throw new ChatCreationError("Google no autorizó crear el espacio. Usá una cuenta de Workspace con Chat habilitado o crealo manualmente.",403);
-  if(response.status===409)throw new ChatCreationError("Ya existe un espacio con ese nombre. Pegá su enlace para continuar.",409);
-  throw new ChatCreationError("Google Chat no pudo crear el espacio. Volvé a intentar.")
+  const data=await response.json().catch(()=>null) as {error?:{status?:string;message?:string;details?:{reason?:string}[]}}|null;
+  const code=data?.error?.status;
+  const reason=data?.error?.details?.find(d=>typeof d.reason==="string")?.reason;
+  const safe=(value:unknown)=>typeof value==="string"&&/^[A-Z_]{1,70}$/.test(value)?value:"";
+  const detail=[response.status,safe(code),safe(reason)].filter(Boolean).join(" / ");
+  const msg=typeof data?.error?.message==="string"?data.error.message:"";
+  let hint="Google Chat no pudo crear el espacio.";
+  if(/chat app.*(?:not found|not configured)|app.*(?:configuration|configured)/i.test(msg))hint="Google requiere configurar la aplicación de Chat en Cloud Console.";
+  else if(/external.+(?:not allowed|disabled|restricted)/i.test(msg))hint="La organización no permite espacios con usuarios externos.";
+  else if(response.status===403||response.status===401)hint="Google no autorizó crear el espacio con esta cuenta.";
+  else if(response.status===409)hint="Ya existe un espacio con ese nombre. Buscalo en Google Chat.";
+  throw new ChatCreationError(hint+" ("+detail+")",response.status===403||response.status===401?403:response.status===409?409:502);
  }
  const space=await response.json() as {name?:string;spaceUri?:string};
  const id=typeof space.name==="string"?space.name.match(/^spaces\/([A-Za-z0-9_-]{5,100})$/)?.[1]:null;
