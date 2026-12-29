@@ -114,7 +114,7 @@ export function Orb({ id }: { id: string }) {
 export function SharedControl({ w, compact = false, featured = false }: { w: Wish; compact?: boolean; featured?:boolean }) {
   const { data, act, busy } = useBrindis();
   const key = w.sharedTopic || (w.safe ? w.topic : null);
-  const name = labelFor(key);
+  const name = labelFor(key,data.topics);
   if (!key || !name) return null;
   const counted = data.wishes.some((item) => item.sharedTopic === key);
   const duplicate = counted && !w.sharedTopic;
@@ -164,7 +164,7 @@ export function Recommendation({
 }) {
   const { data, show, busy } = useBrindis();
   const topic = data.topics.find((t) => t.id === topicId && !t.paused);
-  const label = labelFor(topic?.id ?? null);
+  const label = labelFor(topic?.id ?? null,data.topics);
   const count = data.totals.find((t) => t.id === topicId)?.count || 0;
   const mine = topicId && data.wishes.some((w) => w.sharedTopic === topicId);
   const others = Math.max(0, count - (mine ? 1 : 0));

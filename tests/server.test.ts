@@ -13,7 +13,7 @@ function world(){
   return {bind(...p:SQLInputValue[]){return {async all(){return {results:q.all(...p)}},async first(){return q.get(...p)??null},async run(){return {meta:q.run(...p)}}}}}
  },async batch(arr:{run:()=>Promise<unknown>}[]){sqlite.exec("BEGIN");try{const o=await Promise.all(arr.map(a=>a.run()));sqlite.exec("COMMIT");return o}catch(e){sqlite.exec("ROLLBACK");throw e}}} as unknown as D1Database;
  const actor=(uid:string,facilitator=false)=>service(db,{uid,facilitator});
- return {a:actor("actor-1"),b:actor("actor-2"),f:actor("admin",true),actor}
+ return {a:actor("actor-1"),b:actor("actor-2"),f:actor("admin",true),actor,sqlite}
 }
 const join={op:"join",id:"cafe",alias:"Luna",accept:true};
 test('Guardar con aporte automático clasifica y cuenta solo el tema anónimo',async()=>{
@@ -33,6 +33,29 @@ test('Guardar con aporte automático clasifica y cuenta solo el tema anónimo',a
  assert.equal((await a.snapshot()).totals.find(t=>t.id==="frontend")?.count,1);
  await b.mutate({op:"add",body:"Aprender TypeScript y Python",share:true});
  assert.equal((await b.snapshot()).wishes[0].sharedTopic,null);
+});
+test('Revisión IA requiere permiso, permite cancelar y publica solo categoría generada',async()=>{
+ const {a,b,sqlite}=world();
+ await a.mutate({op:"add",body:"Aprender a arreglar relojes mecánicos",share:true,aiReview:true});
+ let wish=(await a.snapshot()).wishes[0];
+ assert.equal(wish.aiPending,true);
+ await a.mutate({op:"cancelAi",id:wish.id});
+ assert.equal((await a.snapshot()).wishes[0].aiPending,false);
+ await a.mutate({op:"add",body:"Restaurar relojes mecánicos",share:true,aiReview:true});
+ wish=(await a.snapshot()).wishes[0];
+ const topic="ai-relojes";
+ sqlite.prepare("INSERT INTO ai_topics(id,name,why) VALUES(?,?,?)").run(topic,"Relojería","aprender relojería");
+ sqlite.prepare("UPDATE wishes SET ai_topic=?, shared_topic=?, ai_reviewed_at=1 WHERE id=? AND ai_opt_in=1 AND ai_reviewed_at IS NULL").run(topic,topic,wish.id);
+ const mine=await a.snapshot();
+ assert.equal(mine.wishes[0].topic,topic);
+ assert.equal(mine.wishes[0].aiPending,false);
+ const other=await b.snapshot();
+ assert.deepEqual(other.totals.find(t=>t.id===topic),{id:topic,name:"Relojería",count:1});
+ assert.ok(!JSON.stringify(other).includes("Restaurar relojes mecánicos"));
+ await a.mutate({op:"retract",topic});
+ assert.equal((await b.snapshot()).totals.some(t=>t.id===topic),false);
+ await a.mutate({op:"add",body:"Tengo ansiedad",share:true,aiReview:true});
+ assert.equal((await a.snapshot()).wishes[0].aiPending,false);
 });
 test('La lista es privada incluso para quien facilita. El cliente no elige al dueño',async()=>{
  const {a,b,f,actor}=world();

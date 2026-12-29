@@ -182,7 +182,7 @@ function Top({ replay, cover, logOut }: { replay: () => void; cover: () => void;
   );
 }
 
-export default function Brindis({ tester = false, showcase = false, signIn }: { tester?: boolean; showcase?:boolean; signIn: BrindisAuth }) {
+export default function Brindis({ tester = false, showcase = false, aiEnabled=false, signIn }: { tester?: boolean; showcase?:boolean; aiEnabled?:boolean; signIn: BrindisAuth }) {
   const firebase = !showcase && signIn.mode === "firebase" ? signIn.options : null;
   const sessionVersion = useRef(0);
   const [stage, stageTo] = useState<Stage>("cover");
@@ -304,8 +304,8 @@ export default function Brindis({ tester = false, showcase = false, signIn }: { 
           obj.state.wishes.find((w) => w.body === normalized) ||
           obj.state.wishes[0];
         resultTo("");
-        const label = labelFor(saved?.sharedTopic ?? null);
-        say(label ? `Deseo guardado · ${label} sumado al mural.` : "Tu deseo quedó guardado en privado.");
+        const label = labelFor(saved?.sharedTopic ?? null,obj.state.topics);
+        say(label ? `Deseo guardado · ${label} sumado al mural.` : saved?.aiPending ? "Deseo guardado · tema pendiente de revisión IA." : "Tu deseo quedó guardado en privado.");
       }
       if (obj.room && (!room || room.id !== obj.room.id || screen !== "room")) {
         switchTo("room", obj.room.id, write);
@@ -600,6 +600,7 @@ export default function Brindis({ tester = false, showcase = false, signIn }: { 
                 type={type}
                 result={result}
                 tester={tester}
+                aiEnabled={aiEnabled&&!showcase}
                 replay={replayGuide}
                 select={(id) => {
                   warn("");

@@ -1,5 +1,5 @@
 import { catalog, classify, fold, privateOnly, topics as signals, type Topic } from "./afinidad.ts";
-type Input = { id: string; body: string; preference: string | null };
+type Input = { id: string; body: string; preference: string | null; aiTopic?:string|null };
 type Proposal = { topic: string; title: string; goal: string };
 type Vector = { action: string; words: Set<string> };
 
@@ -94,8 +94,9 @@ export function partition(
   mine: Input[],
   available: Proposal[],
   paused: (key: string) => boolean,
+  extra: Topic[] = [],
 ) {
-  const topics: Topic[] = catalog.map((t) => ({ ...t }));
+  const topics: Topic[] = [...catalog, ...extra].map((t) => ({ ...t }));
   const publicVectors: { id: string; v: Vector }[] = [];
   for (const c of available) {
     if (!c.topic.startsWith("custom-") || paused(c.topic)) continue;
@@ -112,7 +113,7 @@ export function partition(
   const pending: { v: Vector; i: number }[] = [];
   const wishes = mine.map((w, i) => {
     const safe = !privateOnly(w.body);
-    let key = w.preference ?? classify(w.body);
+    let key = w.preference ?? w.aiTopic ?? classify(w.body);
     if (safe && !key && !signals.some(([, , , re]) => re.test(fold(w.body)))) {
       const v = vector(w.body);
       if (v) {

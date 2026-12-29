@@ -117,6 +117,7 @@ type Editor = {
   problem: ReactNode;
   replay?: () => void;
   tester?: boolean;
+  aiEnabled?:boolean;
 };
 
 export function Deseo({
@@ -129,6 +130,7 @@ export function Deseo({
   problem,
   replay,
   tester = false,
+  aiEnabled = false,
 }: Editor) {
   const { data, act, busy, go } = useBrindis();
   const input = useRef<HTMLTextAreaElement>(null);
@@ -140,6 +142,7 @@ export function Deseo({
   const [selected, showTopics] = useState<string | null>(null);
   const [saving, setSaving] = useState(false);
   const [share, setShare] = useState(true);
+  const [aiReview,setAiReview]=useState(false);
   const [labOpen, setLabOpen] = useState(false);
   const wish = data.wishes.find((w) => w.id === result);
   const current = wish?.id || selected;
@@ -203,7 +206,7 @@ export function Deseo({
     if (!valid) return;
     setSaving(true);
     setLabOpen(false);
-    const ok = await act({ op: "add", body, share });
+    const ok = await act({ op: "add", body, share, aiReview:aiEnabled&&share&&aiReview });
     setSaving(false);
     if (ok) {
       showTopics(null);
@@ -317,6 +320,7 @@ export function Deseo({
             )}
           </div>
           <label className="auto-share-control"><input type="checkbox" checked={share} disabled={busy||saving||guiding} onChange={e=>setShare(e.target.checked)}/><span>Sumar el tema al mural automáticamente <small>· Sin publicar tu frase ni tu nombre</small></span></label>
+          {aiEnabled&&share&&<label className="auto-share-control"><input type="checkbox" checked={aiReview} disabled={busy||saving||guiding} onChange={e=>setAiReview(e.target.checked)}/><span>Permitir revisión de mi deseo por IA generativa <small>· Para mejorar la categoría, sin nombre ni correo. Opcional.</small></span></label>}
         </form>
       )}
       {tester && labOpen && normalHome && (

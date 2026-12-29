@@ -22,8 +22,8 @@ const labels: Record<string, string> = {
 };
 
 const allowed = new Map(catalog.map((t) => [t.id, labels[t.id] || t.name]));
-export function labelFor(id: string | null): string | null {
-  return id ? (allowed.get(id) ?? null) : null;
+export function labelFor(id: string | null, extra: {id:string;name:string}[]=[]): string | null {
+  return id ? (allowed.get(id) ?? (id.startsWith("ai-")?extra.find(t=>t.id===id)?.name:null) ?? null) : null;
 }
 
 export function shareableTopic(wish: { body: string; preference: string | null }) {
@@ -37,10 +37,11 @@ export type TopicTotal = { id: string; name: string; count: number };
 export function visibleTotals(
   rows: { topic: string; participants: number }[],
   paused: (key: string) => boolean,
+  extra: {id:string;name:string}[] = [],
 ): TopicTotal[] {
   const totals: TopicTotal[] = [];
   for (const { topic, participants } of rows) {
-    const name = labelFor(topic);
+    const name = labelFor(topic,extra);
     if (name && !paused(topic) && Number.isSafeInteger(participants) && participants > 0) {
       totals.push({ id: topic, name, count: participants });
     }

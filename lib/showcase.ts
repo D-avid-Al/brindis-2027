@@ -42,6 +42,6 @@ export function showcaseRequest(action?: Record<string, unknown>): Response {
   if(action)write(wishes);
   const grouped=partition(wishes,[],()=>false);
   const totals=visibleTotals([...new Set(wishes.map(w=>w.sharedTopic).filter((t):t is string=>!!t))].map(topic=>({topic,participants:1})),()=>false);
-  const state:State={facilitator:false,wishes:grouped.wishes.map((w,i)=>({...w,sharedTopic:wishes[i].sharedTopic})),circles:[],topics:grouped.topics,totals};
+  const state:State={facilitator:false,wishes:grouped.wishes.map((w,i)=>({...w,sharedTopic:wishes[i].sharedTopic,aiPending:false})),circles:[],topics:grouped.topics,totals};
   return Response.json({state,room:null});
 }
