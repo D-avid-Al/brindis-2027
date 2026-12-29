@@ -42,6 +42,8 @@ function WishItem({ w }: { w: Wish }) {
   );
 }
 
+import { ConnectionCard } from "./Connections";
+
 export function WishList() {
   const { data, show, go, busy } = useBrindis();
   const { wishes, topics, totals } = data;
@@ -67,6 +69,7 @@ export function WishList() {
       ) : (
         <p className="book-note">Si sumás un tema al mural, tu nombre y tu frase siguen privados.</p>
       )}
+      {data.connections?.length>0 && <div className="my-connections"><h2>Mis conexiones</h2>{data.connections.map(group=><ConnectionCard key={group.topic} topic={group.topic} name={group.name} existing={group} compact/>)}</div>}
       {[...grouped.entries()].sort((a,b) => b[1].length - a[1].length).map(([key, items]) => {
         const topic = topics.find((t) => t.id === key);
         const privateGroup = topic?.id.startsWith("private-");

@@ -1,11 +1,16 @@
 import { partition } from "./partition.ts";
 import { labelFor, shareableTopic, visibleTotals, type TopicTotal } from "./temas.ts";
 import { privateOnly } from "./afinidad.ts";
+import type { ConnectionView } from "./connections.ts";
 import type { State } from "./service";
 
 type Example = { id: string; body: string; preference: string | null; sharedTopic: string | null };
 const key = "brindis:showcase:v1";
 let volatile: Example[] = [];
+let demoConnections:string[]=[];
+const connectionKey="brindis:showcase:connections";
+function readConnections(){try{const value=JSON.parse(sessionStorage.getItem(connectionKey)??"[]");return Array.isArray(value)?value.filter((x):x is string=>typeof x==="string"):[]}catch{return demoConnections}}
+function saveConnections(value:string[]){demoConnections=value;try{sessionStorage.setItem(connectionKey,JSON.stringify(value))}catch{}}
 function read(): Example[] {
   try {
     const value: unknown = JSON.parse(sessionStorage.getItem(key) ?? "[]");
@@ -22,7 +27,10 @@ export function showcaseRequest(action?: Record<string, unknown>, mockTotals:Top
   const own=wishes.find(w=>w.id===action?.id);
   const body=typeof action?.body==="string"?action.body.trim().replace(/\s+/g," "):"";
   if((action?.op==="add"||action?.op==="edit")&&wishes.some(w=>w.id!==own?.id&&w.body.toLocaleLowerCase("es")===body.toLocaleLowerCase("es")))return Response.json({error:"Ya tenés ese deseo guardado."},{status:409});
-  if(action?.op==="add" && body.length>=3 && body.length<=240){
+  const joined=readConnections();
+  if(action?.op==="connect"&&action.accept===true&&typeof action.topic==="string"&&(mockTotals.some(t=>t.id===action.topic)||wishes.some(w=>w.sharedTopic===action.topic))){if(!joined.includes(action.topic))joined.push(action.topic);saveConnections(joined)}
+  else if(action?.op==="disconnect"){saveConnections(joined.filter(t=>t!==action.topic));}
+  else if(action?.op==="add" && body.length>=3 && body.length<=240){
     const wish:Example={id:crypto.randomUUID(),body,preference:null,sharedTopic:null};
     if(action.share===true)wish.sharedTopic=shareableTopic(wish);
     wishes.unshift(wish);
@@ -47,6 +55,7 @@ export function showcaseRequest(action?: Record<string, unknown>, mockTotals:Top
   const counts=new Map(mockTotals.map(t=>[t.id,{...t}]));
   for(const t of ownTotals){const before=counts.get(t.id);counts.set(t.id,before?{...before,count:before.count+t.count}:t)}
   const totals=[...counts.values()].sort((a,b)=>b.count-a.count||a.name.localeCompare(b.name,"es"));
-  const state:State={facilitator:false,wishes:grouped.wishes.map((w,i)=>({...w,sharedTopic:wishes[i].sharedTopic,aiPending:false})),circles:[],topics:grouped.topics,totals};
+  const connections:ConnectionView[]=readConnections().map(topic=>({topic,name:totals.find(t=>t.id===topic)?.name??"Tema del mural",cohort:1,count:Math.min(6,1+Math.floor((mockTotals.find(t=>t.id===topic)?.count??0)/2)),emails:[],active:true,simulation:true}));
+  const state:State={facilitator:false,wishes:grouped.wishes.map((w,i)=>({...w,sharedTopic:wishes[i].sharedTopic,aiPending:false})),circles:[],topics:grouped.topics,totals,connections};
   return Response.json({state,room:null});
 }

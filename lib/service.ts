@@ -2,7 +2,8 @@ import {labelFor,shareableTopic,visibleTotals} from "./temas.ts";
 import {partition} from "./partition.ts";
 import {catalog,demos,privateOnly,fold} from "./afinidad.ts";
 import {buenosAiresDay} from "./time.ts";
-export type Actor={uid:string,facilitator:boolean};
+import {connectionEmail,type ConnectionView} from "./connections.ts";
+export type Actor={uid:string,facilitator:boolean,email?:string};
 type Json=Record<string,unknown>;
 type Circle={id:string,topic:string,title:string,goal:string,owner:string};
 type Stat={id:string,n:number,total:number,done:number,late:number,free:number};
@@ -32,7 +33,7 @@ export function service(db:D1Database, actor: Actor, {previewExamples=false}:{pr
  const member=async(c:string)=>first<{alias:string}>("SELECT alias FROM members WHERE circle=? AND uid=?",c,uid);
  const paused=async(...keys:string[])=>!!await first("SELECT subject FROM settings WHERE paused=1 AND subject IN ("+keys.map(()=>"?").join(",")+")",...keys);
  async function snapshot(){
-  const [mine,real,settings,stats,joined,contributions,aiTopics]=await Promise.all([
+  const [mine,real,settings,stats,joined,contributions,aiTopics,connectionRows]=await Promise.all([
    all<{id:string,body:string,preference:string|null,sharedTopic:string|null,aiTopic:string|null,aiPending:number}>("SELECT id,body,preference,shared_topic AS sharedTopic,ai_topic AS aiTopic,(ai_opt_in=1 AND ai_reviewed_at IS NULL) AS aiPending FROM wishes WHERE uid=? ORDER BY created DESC,rowid DESC",uid),
    all<Circle>("SELECT id,topic,title,goal,owner FROM circles ORDER BY created DESC"),
    all<{subject:string,paused:number,tip:string|null}>("SELECT subject,paused,tip FROM settings"),
@@ -40,7 +41,8 @@ export function service(db:D1Database, actor: Actor, {previewExamples=false}:{pr
    all<{circle:string,alias:string}>("SELECT circle,alias FROM members WHERE uid=?",uid),
    all<{topic:string,participants:number}>(
     "SELECT shared_topic AS topic,COUNT(DISTINCT uid) AS participants FROM wishes WHERE shared_topic IS NOT NULL GROUP BY shared_topic"),
-   all<{id:string,name:string,why:string}>("SELECT id,name,why FROM ai_topics")
+   all<{id:string,name:string,why:string}>("SELECT id,name,why FROM ai_topics"),
+   all<{topic:string,cohort:number,email:string,own:number}>("SELECT mine.topic,mine.cohort,peer.email,peer.uid=? AS own FROM topic_connections mine JOIN topic_connections peer ON peer.topic=mine.topic AND peer.cohort=mine.cohort WHERE mine.uid=? ORDER BY mine.topic,peer.joined_at,peer.uid",uid,uid)
   ]);
   const setting=(k:string)=>settings.find(x=>x.subject===k);
   const active=real.filter(c=>!setting("c:"+c.id)?.paused);
@@ -62,7 +64,14 @@ export function service(db:D1Database, actor: Actor, {previewExamples=false}:{pr
     paused:!!entry?.paused,disabled,tip:mine||facilitator?entry?.tip||null:null,
     stats:facilitator||mine?{total:s?.total||0,done:s?.done||0,late:s?.late||0,free:s?.free||0}:null}
   }).filter(c=>!c.disabled||c.alias||facilitator);
-  return {facilitator,wishes,circles,topics:choices,totals}
+  const connections:ConnectionView[]=[];
+  for(const row of connectionRows){
+   let group=connections.find(g=>g.topic===row.topic);
+   if(!group){const name=labelFor(row.topic,aiTopics);group={topic:row.topic,name:name??"Tema del mural",cohort:row.cohort,count:0,emails:[],active:!!name&&!topicPaused(row.topic)};connections.push(group)}
+   group.count++;
+   if(!row.own&&group.active){const email=connectionEmail(row.email);if(email&&!group.emails.includes(email))group.emails.push(email)}
+  }
+  return {facilitator,wishes,circles,topics:choices,totals,connections}
  }
  async function room(id:string){
   if(!await member(id))reject();
@@ -76,6 +85,27 @@ export function service(db:D1Database, actor: Actor, {previewExamples=false}:{pr
  async function mutate(b:Json):Promise<string|null>{
   const op=b.op; const now=Date.now();
   const id=typeof b.id==="string"?b.id:"";
+  if(op==="connect"||op==="disconnect"){
+   const topic=field(b.topic,80);
+   if(op==="disconnect"){await run("DELETE FROM topic_connections WHERE topic=? AND uid=?",topic,uid);return null}
+   const email=connectionEmail(actor.email);
+   if(!email||b.accept!==true)reject("Confirmá que querés compartir tu correo verificado con el grupo.",400);
+   const ai=await first<{id:string,name:string}>("SELECT id,name FROM ai_topics WHERE id=?",topic);
+   if(!labelFor(topic,ai?[ai]:[]))reject("Este tema no está disponible.",404);
+   // One atomic insert fills the earliest cohort with seats (max 6).
+   const result=await run(`INSERT INTO topic_connections(topic,uid,email,cohort,joined_at)
+    SELECT ?,?,?,COALESCE(
+      (SELECT cohort FROM topic_connections WHERE topic=? GROUP BY cohort HAVING COUNT(*)<6 ORDER BY cohort LIMIT 1),
+      (SELECT COALESCE(MAX(cohort),0)+1 FROM topic_connections WHERE topic=?)
+    ),?
+    WHERE EXISTS(SELECT 1 FROM wishes WHERE shared_topic=?)
+      AND NOT EXISTS(SELECT 1 FROM settings WHERE subject=? AND paused=1)
+      AND (EXISTS(SELECT 1 FROM topic_connections WHERE topic=? AND uid=?) OR (SELECT COUNT(*) FROM topic_connections WHERE uid=?)<10)
+    ON CONFLICT(topic,uid) DO UPDATE SET email=excluded.email`,
+    topic,uid,email,topic,topic,now,topic,"t:"+topic,topic,uid,uid);
+   if(!result.meta.changes)reject("El tema ya no está disponible o alcanzaste el límite de conexiones.",409);
+   return null
+  }
   if(op==="add"||op==="edit"){
    const body=field(b.body,240,3);
    if(op==="edit"){

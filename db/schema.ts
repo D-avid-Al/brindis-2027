@@ -23,3 +23,8 @@ export const notes = sqliteTable("notes", {
 export const settings = sqliteTable("settings", {
   subject: text("subject").primaryKey(), paused: integer("paused").notNull().default(0), tip: text("tip")
 });
+
+export const topicConnections = sqliteTable("topic_connections", {
+  topic: text("topic").notNull(), uid: text("uid").notNull(), email: text("email").notNull(),
+  cohort: integer("cohort").notNull(), joinedAt: integer("joined_at").notNull()
+}, t => [primaryKey({columns:[t.topic,t.uid]}),index("topic_connections_cohort").on(t.topic,t.cohort)]);

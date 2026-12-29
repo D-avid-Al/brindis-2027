@@ -36,9 +36,11 @@ import {
   UsersRound,
   Waves,
 } from "lucide-react";
+import { availableIdeas } from "../lib/wish-ideas";
 import { labelFor } from "../lib/temas";
 import { createWordCloud, type CloudData } from "../lib/mural-layout";
 import { useBrindis, Count, type Wish } from "./shared";
+import { ConnectionCard } from "./Connections";
 import type { CircleView } from "../lib/service";
 
 export function Brillo({ className = "" }: { className?: string }) {
@@ -239,6 +241,7 @@ export function Recommendation({
         </p>
       )}
       {wish && label && <div className="next-step"><span className="next-step-label">{mine ? "Tema sumado al mural" : "Tu tema todavía es privado"}</span><SharedControl w={wish} featured={!mine} /></div>}
+      {!wish && topic && label && <ConnectionCard topic={topic.id} name={label} />}
       <div className="st-actions">
         <button className={wish && label && !mine ? "st-link" : "st-btn"} disabled={busy} onClick={back}>
           {wish ? (label && !mine ? "Ahora no, seguir escribiendo" : "Escribir otro deseo") : "Volver al mural"}<ArrowLeft aria-hidden />
@@ -368,20 +371,17 @@ export function Mural({
     </section>
   );
 }
-const inspiration = [
-  ["Aprender TypeScript", "Hablar inglés con confianza", "Escribir mejores pruebas unitarias"],
-  ["Aprender computación en la nube", "Contribuir a un proyecto open source", "Obtener una certificación técnica"],
-  ["Compartir una mentoría", "Aprender sobre inteligencia artificial", "Programar en Python"],
-  ["Correr 5 km", "Armar una huerta", "Dar una charla"],
-];
-
 export function WishIdeas({ choose, examples }: {
   choose: (s: string) => void;
   examples?: () => void;
 }) {
-  const { busy } = useBrindis();
+  const { busy,data } = useBrindis();
   const [open, setOpen] = useState(false);
   const [group, setGroup] = useState(0);
+  const ideas=useMemo(()=>availableIdeas(data.wishes,data.topics),[data.wishes,data.topics]);
+  const pages=Math.max(1,Math.ceil(ideas.length/3));
+  const page=group%pages;
+  const visible=ideas.slice(page*3,page*3+3);
   return (
     <>
       <button
@@ -397,7 +397,8 @@ export function WishIdeas({ choose, examples }: {
       </button>
       <div className="composer-ideas" id="ideas" hidden={!open} role="group" aria-label="Ideas para inspirarte">
         <div aria-live="polite" aria-atomic="true">
-          {inspiration[group].map((idea) => (
+          {!visible.length&&<p>Ya exploraste todas estas ideas. Escribí algo nuevo a tu manera.</p>}
+          {visible.map((idea) => (
             <button type="button" key={idea} disabled={busy} onClick={() => choose(idea)}>
               <Plus aria-hidden /> {idea}
             </button>
@@ -412,7 +413,8 @@ export function WishIdeas({ choose, examples }: {
           <button
             className="ideas-next"
             type="button"
-            onClick={() => setGroup((group + 1) % inspiration.length)}
+            disabled={pages<=1||busy}
+            onClick={() => setGroup((page + 1) % pages)}
           >
             <RotateCw aria-hidden /> Otras ideas
           </button>

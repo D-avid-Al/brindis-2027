@@ -162,3 +162,31 @@ test("Reprogramar un paso conserva responsable y permisos del círculo",async()=
  await b.mutate({op:"complete",circle:"cafe",id,done:true});
  await assert.rejects(()=>b.mutate(change),Refused);
 });
+
+// Email introductions are separate from anonymous wishes and never create internal circles.
+test("Conexiones por mail requieren consentimiento de ambos, agrupan hasta seis y permiten salir",async()=>{
+ const {actor,sqlite}=world();
+ const users=Array.from({length:7},(_,i)=>service({
+  prepare(sql:string){const q=sqlite.prepare(sql);return{bind(...p:SQLInputValue[]){return{async all(){return{results:q.all(...p)}},async first(){return q.get(...p)??null},async run(){return{meta:q.run(...p)}}}}}}
+ } as unknown as D1Database,{uid:"contact-"+i,facilitator:false,email:"test"+i+"@example.com"}));
+ const outsider=actor("outsider",true);
+ await users[0].mutate({op:"add",body:"Aprender TypeScript",share:true});
+ await assert.rejects(users[0].mutate({op:"connect",topic:"typescript",accept:false}),Refused);
+ await assert.rejects(outsider.mutate({op:"connect",topic:"typescript",accept:true,email:"spoof@example.com"}),Refused);
+ await assert.rejects(users[0].mutate({op:"connect",topic:"garden",accept:true}),Refused);
+ await users[0].mutate({op:"connect",topic:"typescript",accept:true,email:"spoof@example.com"});
+ assert.deepEqual((await users[0].snapshot()).connections[0].emails,[]);
+ assert.deepEqual((await outsider.snapshot()).connections,[]);
+ for(const user of users.slice(1))await user.mutate({op:"connect",topic:"typescript",accept:true});
+ const first=(await users[0].snapshot()).connections[0],seventh=(await users[6].snapshot()).connections[0];
+ assert.equal(first.count,6);assert.equal(first.emails.length,5);assert.ok(first.emails.includes("test1@example.com"));
+ assert.equal(seventh.cohort,2);assert.equal(seventh.count,1);assert.deepEqual(seventh.emails,[]);
+ assert.ok(!JSON.stringify(await outsider.snapshot()).includes("@example.com"));
+ assert.ok(!JSON.stringify(await users[0].snapshot()).includes("spoof@example.com"));
+ await users[1].mutate({op:"disconnect",topic:"typescript"});
+ assert.ok(!(await users[0].snapshot()).connections[0].emails.includes("test1@example.com"));
+ assert.deepEqual((await users[1].snapshot()).connections,[]);
+ await outsider.mutate({op:"moderate",kind:"topic",id:"typescript",paused:true});
+ const paused=(await users[0].snapshot()).connections[0];
+ assert.equal(paused.active,false);assert.deepEqual(paused.emails,[]);
+});
