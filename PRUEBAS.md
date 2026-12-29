@@ -2,6 +2,8 @@
 
 ## En un minuto
 
+Recorrido vigente: guardar dos deseos similares con el aporte automático activado; comprobar que el mural los agrupa en un tema y cuenta una sola persona. Desactivar el aporte antes de guardar otro deseo, comprobar que queda privado, y probar una frase ambigua o sensible. La lista de deseos permite retirar aportes. El recorrido de círculos de la versión anterior ya no se ofrece en la interfaz; sus pruebas históricas siguen comprobando que no se alteren datos previos.
+
 Usá solo datos ficticios. La vista previa local de Sites ofrece una identidad simulada. El acceso real requiere el proveedor configurado para ese entorno.
 
 1. Elegí **Entrar**. En la primera visita recorré los tres pasos o elegí **Saltar**. Usá **Guía** para repetirlos. Probá las flechas, Tab y Escape. Al cerrarla, el borrador o el alias que estabas editando deben seguir ahí.

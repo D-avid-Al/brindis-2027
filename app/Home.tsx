@@ -1,9 +1,9 @@
 "use client";
 import {useState} from "react";
-import {Plus,LockKeyhole,Trash2,Pencil,UsersRound,Tag,CircleCheck,Search,SlidersHorizontal,RefreshCw,Pause,Play,Star,HeartHandshake} from "lucide-react";
+import {Plus,LockKeyhole,Trash2,Pencil,UsersRound,Tag,SlidersHorizontal,RefreshCw,Pause,Play} from "lucide-react";
 import {Count,useBrindis,type Wish} from "./shared";
 import { labelFor } from "../lib/temas";
-import {SharedControl,Orb} from "./Temas";
+import {SharedControl} from "./Temas";
 import type {CircleView} from "../lib/service";
 function WishItem({ w }: { w: Wish }) {
   const { show, busy } = useBrindis();
@@ -43,7 +43,7 @@ function WishItem({ w }: { w: Wish }) {
 
 export function WishList() {
   const { data, show, go, busy } = useBrindis();
-  const { wishes, circles, topics } = data;
+  const { wishes, topics, totals } = data;
   const grouped = new Map<string, Wish[]>();
   for (const wish of wishes) {
     const key = wish.topic || wish.id;
@@ -58,7 +58,7 @@ export function WishList() {
       {wishes.length === 0 ? (
         <div className="book-empty">
           <h2>Tu lista está vacía</h2>
-          <p>Guardá tu primer deseo para descubrir si hay un círculo afín.</p>
+          <p>Guardá tu primer deseo para encontrar temas que tenés en común con otras personas.</p>
           <button className="primary" disabled={busy} onClick={() => go("home")}>
             <Plus aria-hidden /> Escribir un deseo
           </button>
@@ -66,13 +66,10 @@ export function WishList() {
       ) : (
         <p className="book-note">Si sumás un tema al mural, tu nombre y tu frase siguen privados.</p>
       )}
-      {[...grouped.entries()].map(([key, items]) => {
+      {[...grouped.entries()].sort((a,b) => b[1].length - a[1].length).map(([key, items]) => {
         const topic = topics.find((t) => t.id === key);
-        const matches = topic
-          ? circles.filter((c) => c.topic === topic.id && (!c.disabled || c.alias))
-          : [];
-        const circle = matches.find((g) => g.alias) || matches.find((g) => !g.demo) || matches[0];
         const privateGroup = topic?.id.startsWith("private-");
+        const shared = totals.find(t=>t.id===topic?.id)?.count??0;
         return (
           <article className="book-topic" key={key}>
             <header>
@@ -82,25 +79,7 @@ export function WishList() {
             </header>
             <ul>{items.map((w) => <WishItem w={w} key={w.id} />)}</ul>
             {topic ? (
-              <footer>
-                <p>
-                  {circle ? (
-                    <><strong>{circle.title}</strong>{circle.demo && " · Ejemplo ficticio"}<br />Un círculo para {topic.why}.</>
-                  ) : privateGroup ? "Estos deseos se parecen. Solo vos ves este tema."
-                    : "Podés armar un círculo para " + topic.why + "."}
-                </p>
-                {circle ? (
-                  <button className="soft" disabled={busy}
-                    onClick={() => circle.alias ? go("room", circle.id) : show({ kind: "join", c: circle })}>
-                    {circle.alias ? "Abrir mi círculo" : "Ver círculo"}
-                  </button>
-                ) : (
-                  <button className="soft" disabled={busy}
-                    onClick={() => show({ kind: "create", topic: privateGroup ? "new" : topic.id })}>
-                    <Plus aria-hidden /> Crear círculo
-                  </button>
-                )}
-              </footer>
+              <footer><p>{privateGroup?"Estos deseos se parecen. Solo vos ves este tema.":shared>0?<><UsersRound aria-hidden/> <Count n={shared} word="persona eligió" plural="personas eligieron"/> este tema en el mural.</>:"Este tema todavía no tiene aportes en el mural."}</p></footer>
             ) : !items[0].safe && (
               <p className="book-note">Si incluís datos sensibles, te recomendamos editarlos o borrar el deseo.</p>
             )}
@@ -111,31 +90,6 @@ export function WishList() {
   );
 }
 
-function CircleCard({c,compact=false}:{c:CircleView,compact?:boolean}){
- const {data,show,go}=useBrindis();const topic=data.topics.find(t=>t.id===c.topic);
- return <article className={"circle-card"+(compact?" mini":" panel")}>
- <div className="circle-heading"><Orb id={c.topic}/><div><h3>{c.title}</h3>
- <div className="meta"><span><UsersRound/><Count n={c.count} word="integrante"/></span>{c.demo&&<span className="sample">Ficticio</span>}{c.alias&&<span className="joined">Mi círculo</span>}</div></div></div>
- {!compact&&<><p>{c.goal}</p><span className="topic-text">{topic?.name}</span></>}
- {c.alias&&c.stats&&!compact&&<div className="plan-thumb"><span><CircleCheck/> {c.stats.done} de {c.stats.total} pasos</span>{c.tip&&<span>Hay una sugerencia</span>}</div>}
- <button className={compact?"link":"soft"} disabled={c.disabled&&!c.alias} aria-label={(c.alias?"Abrir ":"Ver ")+c.title} onClick={()=>c.alias?go("room",c.id):show({kind:"join",c})}>{c.alias?"Abrir":c.disabled?"En pausa":compact?"Ver":"Ver círculo"}</button>
- </article>
-}
-export function Browse(){
- const {data,show,refresh,busy}=useBrindis();
- const [mode,filter]=useState("Todos"),[q,search]=useState("");
- const list=data.circles.filter(c=>(!c.disabled||c.alias)&&(mode==="Todos"||mode==="Mis círculos"&&c.alias||mode==="Afines"&&data.wishes.some(w=>w.topic===c.topic))&&[c.title,c.goal,data.topics.find(t=>t.id===c.topic)?.name].join(" ").toLocaleLowerCase().includes(q.trim().toLocaleLowerCase()));
- return <section className="view">
- <div className="view-heading"><div><div className="kicker"><UsersRound/> Hacer algo juntos</div><h1>Círculos</h1><p className="sub">Explorá un plan antes de sumarte. Tu lista siempre queda privada.</p></div>
- <button className="primary" onClick={()=>show({kind:"create"})}><Plus/>Crear círculo</button></div>
- <div className="browse-filter">
- <div className="filters">{["Todos","Afines","Mis círculos"].map(f=><button key={f} aria-pressed={f===mode} onClick={()=>filter(f)}>{f}</button>)}</div>
- <div className="searchbox"><Search/><input type="search" placeholder="Buscar un círculo" aria-label="Buscar un círculo" value={q} onChange={e=>search(e.target.value)}/></div>
- <button className="icon" aria-label="Actualizar círculos" title="Actualizar" onClick={refresh} disabled={busy}><RefreshCw/></button></div>
- {list.length?<div className="tiles">{list.map(c=><CircleCard c={c} key={c.id}/>)}</div>:<div className="blank"><Star/><p>{mode==="Afines"?"Todavía no hay un círculo con el mismo tema que tus deseos.":"No hay círculos en esta vista."} Podés explorar otros o crear el tuyo.</p></div>}
- {list.some(c=>c.demo)&&<p className="notice"><HeartHandshake/>Los círculos marcados como ficticios son ejemplos. Sumarse a un círculo no cambia el mural.</p>}
- </section>
-}
 function Moderate({c}:{c:CircleView}){
  const {act,busy}=useBrindis();const stats=c.stats!;const [tip,setTip]=useState(c.tip||"");
  const state=stats.late?"Hay pasos vencidos":stats.free?"Faltan voluntarios":!stats.total?"Sin primer paso":stats.total===stats.done?"Plan cumplido":"En marcha";

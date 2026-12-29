@@ -82,7 +82,7 @@ const icons: Record<string, typeof Sprout> = {
   sing: Music2,
   plants: Leaf,
   excel: Globe2,
-  python: Code2, typescript: Code2, testing: ShieldCheck, cloud: Cloud, security: ShieldCheck, mentorship: UsersRound, certification: GraduationCap, opensource: GitMerge, ai: Cpu,
+  python: Code2, typescript: Code2, frontend: Code2, backend: Code2, programming: Code2, devops: GitMerge, design: PencilLine, testing: ShieldCheck, cloud: Cloud, security: ShieldCheck, mentorship: UsersRound, certification: GraduationCap, opensource: GitMerge, ai: Cpu,
 };
 const colors: Record<string, string> = {
   run: "#ffcf8e",
@@ -111,7 +111,7 @@ export function Orb({ id }: { id: string }) {
   );
 }
 
-export function SharedControl({ w, compact = false }: { w: Wish; compact?: boolean }) {
+export function SharedControl({ w, compact = false, featured = false }: { w: Wish; compact?: boolean; featured?:boolean }) {
   const { data, act, busy } = useBrindis();
   const key = w.sharedTopic || (w.safe ? w.topic : null);
   const name = labelFor(key);
@@ -120,7 +120,7 @@ export function SharedControl({ w, compact = false }: { w: Wish; compact?: boole
   const duplicate = counted && !w.sharedTopic;
   const shortLabel = counted ? "Retirar del mural" : "Sumar al mural";
   return (
-    <div className={"st-permission" + (compact ? " st-compact" : "")}>
+    <div className={"st-permission" + (compact ? " st-compact" : "") + (featured && !counted ? " st-featured" : "")}>
       <button
         type="button"
         disabled={busy}
@@ -157,28 +157,21 @@ export function Recommendation({
   wish,
   topicId,
   back,
-  invite,
 }: {
   wish?: Wish;
   topicId: string | null;
   back: () => void;
-  invite: (circle: CircleView) => void;
 }) {
-  const { data, go, show, busy } = useBrindis();
+  const { data, show, busy } = useBrindis();
   const topic = data.topics.find((t) => t.id === topicId && !t.paused);
   const label = labelFor(topic?.id ?? null);
-  const groups = topic
-    ? data.circles.filter((c) => c.topic === topic.id && (!c.disabled || c.alias))
-    : [];
-  const circle = groups.find((c) => c.alias) || groups.find((c) => !c.demo) || groups[0];
   const count = data.totals.find((t) => t.id === topicId)?.count || 0;
   const mine = topicId && data.wishes.some((w) => w.sharedTopic === topicId);
   const others = Math.max(0, count - (mine ? 1 : 0));
   const eligible = wish?.safe || !wish;
   const personal = topic?.id.startsWith("private-");
-  const matchTitle = circle?.title || label || (personal ? "Ideas afines" : "Tema compartido");
+  const matchTitle = label || (personal ? "Ideas afines" : "Tema compartido");
   const savedOnly = wish && !topic;
-  const create = () => show({ kind: "create", topic: label && topic ? topic.id : "new" });
   return (
     <section
       className="st-result st-in"
@@ -191,7 +184,7 @@ export function Recommendation({
         <p className="st-kicker">
           {wish
             ? <><Check aria-hidden /> Guardado en privado</>
-            : <>Tema compartido{circle?.demo && " · Ejemplo ficticio"}</>}
+            : <>Tema del mural</>}
         </p>
       )}
       {wish && (
@@ -219,12 +212,9 @@ export function Recommendation({
           </button>
         </div>
       )}
-      {wish && circle?.demo && <span className="fiction-tag">Círculo de ejemplo</span>}
       {!savedOnly && <h1>{matchTitle}</h1>}
       <p className="st-reason">
-        {circle && topic
-          ? "La propuesta es " + topic.why + "."
-          : !eligible
+        {!eligible
             ? "Para cuidar tu privacidad, no sugerimos un tema. Evitá incluir contactos o datos sensibles."
             : personal
               ? "Tenés deseos parecidos en tu lista. Esa coincidencia es privada."
@@ -232,14 +222,8 @@ export function Recommendation({
                 ? "Elegiste guardar este deseo sin tema."
                 : !topic || !label
                   ? "Todavía no hay una coincidencia clara. Tu deseo queda en Mis deseos."
-                  : "Este tema todavía no tiene un círculo. Podés crear el primero."}
+                  : wish ? (mine ? "Tu tema ya está en el mural. Tu frase sigue siendo privada." : "Tu deseo coincide con este tema. Podés sumarlo al mural sin compartir tu frase.") : "Los deseos que coinciden con este tema se cuentan juntos."}
       </p>
-      {circle && circle.count > 0 && (
-        <p className="st-members">
-          <Count n={circle.count} word="integrante" />
-          {circle.alias ? " · Ya participás" : ""}
-        </p>
-      )}
       {(others > 0 || (mine && !wish)) && label && (
         <p className="st-others">
           <UsersRound aria-hidden />
@@ -254,34 +238,13 @@ export function Recommendation({
           )}
         </p>
       )}
+      {wish && label && <div className="next-step"><span className="next-step-label">{mine ? "Tema sumado al mural" : "Tu tema todavía es privado"}</span><SharedControl w={wish} featured={!mine} /></div>}
       <div className="st-actions">
-        {circle ? (
-          <button
-            className="st-btn"
-            disabled={busy}
-            onClick={() => (circle.alias ? go("room", circle.id) : invite(circle))}
-          >
-            {circle.alias ? "Ver mi plan" : "Conocer el círculo"} <ArrowUpRight aria-hidden />
-          </button>
-        ) : (
-          eligible &&
-          topic && (
-            <button disabled={busy} className="st-btn" onClick={create}>
-              <Plus aria-hidden /> Crear un círculo
-            </button>
-          )
-        )}
-        <button className="st-link" disabled={busy} onClick={back}>
-          {wish && circle && !circle.alias ? (
-            "Seguir por mi cuenta"
-          ) : (
-            <>
-              <ArrowLeft aria-hidden /> {wish ? "Volver a escribir" : "Volver al mural"}
-            </>
-          )}
+        <button className={wish && label && !mine ? "st-link" : "st-btn"} disabled={busy} onClick={back}>
+          {wish ? (label && !mine ? "Ahora no, seguir escribiendo" : "Escribir otro deseo") : "Volver al mural"}<ArrowLeft aria-hidden />
         </button>
       </div>
-      {wish && <SharedControl w={wish} />}
+      {wish && !label && <SharedControl w={wish} />}
       {wish?.safe && !topic && !wish.manual && (
         <button
           type="button"
@@ -318,7 +281,7 @@ export function Mural({
         <div>
           <h2 id="mural-heading">Mural del equipo</h2>
           {empty && <p>Acá van los temas que el equipo decida compartir.</p>}
-          {!empty && preview && <p className="mural-test">Prueba local con datos ficticios</p>}
+          {!empty && <p>{preview ? "Prueba local · temas más elegidos primero" : "Los temas más elegidos aparecen primero."}</p>}
         </div>
         <button
           type="button"

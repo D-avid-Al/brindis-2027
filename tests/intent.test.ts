@@ -154,3 +154,16 @@ test("Sugerencias técnicas y nuevas afinidades respetan la privacidad y la ambi
   assert.equal(classify("Aprender TypeScript y Python"),null);
   assert.equal(classify("Aprender TypeScript con a@b.com"),null);
 });
+
+test("JavaScript y TypeScript comparten un tema; otros objetivos técnicos siguen separados", () => {
+  for(const text of ["Aprender Javascript", "Mejorar TypeScript", "Aprender JavaScript y TypeScript"]) assert.equal(classify(text),"typescript",text);
+  assert.equal(classify("Aprender React"),"frontend");
+  assert.equal(classify("Aprender Docker y Kubernetes"),"devops");
+  assert.equal(classify("Aprender a programar"),"programming");
+  assert.equal(classify("Aprender a programar en Python"),"python");
+  assert.equal(classify("Aprender TypeScript y Python"),null);
+  assert.equal(classify("No quiero estudiar JavaScript"),null);
+  assert.equal(classify("Programar un viaje"),null);
+  const p=partition([{id:"a",body:"Mejorar JavaScript",preference:null},{id:"b",body:"Aprender TypeScript",preference:null}],[],()=>false);
+  assert.equal(p.wishes[0].topic,p.wishes[1].topic);
+});

@@ -16,6 +16,24 @@ function world(){
  return {a:actor("actor-1"),b:actor("actor-2"),f:actor("admin",true),actor}
 }
 const join={op:"join",id:"cafe",alias:"Luna",accept:true};
+test('Guardar con aporte automático clasifica y cuenta solo el tema anónimo',async()=>{
+ const {a,b}=world();
+ await a.mutate({op:"add",body:"Aprender TypeScript",share:true});
+ await a.mutate({op:"add",body:"Mejorar JavaScript",share:true});
+ assert.equal((await a.snapshot()).wishes.filter(w=>w.sharedTopic==="typescript").length,2);
+ const other=await b.snapshot();
+ assert.equal(other.wishes.length,0);
+ assert.equal(other.totals.find(t=>t.id==="typescript")?.count,1);
+ assert.ok(!JSON.stringify(other).includes("Aprender TypeScript"));
+ await b.mutate({op:"add",body:"Aprender JavaScript",share:false});
+ assert.equal((await b.snapshot()).totals.find(t=>t.id==="typescript")?.count,1);
+ await b.mutate({op:"add",body:"Aprender TypeScript con a@b.com",share:true,topic:"typescript"});
+ assert.equal((await b.snapshot()).wishes[0].sharedTopic,null);
+ await b.mutate({op:"add",body:"Aprender React",share:true});
+ assert.equal((await a.snapshot()).totals.find(t=>t.id==="frontend")?.count,1);
+ await b.mutate({op:"add",body:"Aprender TypeScript y Python",share:true});
+ assert.equal((await b.snapshot()).wishes[0].sharedTopic,null);
+});
 test('La lista es privada incluso para quien facilita. El cliente no elige al dueño',async()=>{
  const {a,b,f,actor}=world();
  assert.throws(()=>actor(""),Refused);

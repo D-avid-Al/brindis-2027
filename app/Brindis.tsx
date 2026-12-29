@@ -12,8 +12,9 @@ import {
   UsersRound,
 } from "lucide-react";
 import type { State, Room } from "../lib/service";
+import { labelFor } from "../lib/temas";
 import { Context, useBrindis, type Screen, type Modal } from "./shared";
-import { WishList, Browse, Facilitation } from "./Home";
+import { WishList, Facilitation } from "./Home";
 import { CircleRoom } from "./CircleRoom";
 import { Dialogs } from "./Dialogs";
 import { Portada } from "./Cielo";
@@ -159,8 +160,8 @@ function Top({ replay, cover, logOut }: { replay: () => void; cover: () => void;
               anchor.current?.focus();
             }}
           >
-            <button onClick={() => go("browse")}>
-              <UsersRound /> Círculos
+            <button onClick={() => go("home")}>
+              <UsersRound /> Mural del equipo
             </button>
             {data.facilitator && (
               <button onClick={() => go("admin")}>
@@ -181,8 +182,8 @@ function Top({ replay, cover, logOut }: { replay: () => void; cover: () => void;
   );
 }
 
-export default function Brindis({ tester = false, signIn }: { tester?: boolean; signIn: BrindisAuth }) {
-  const firebase = signIn.mode === "firebase" ? signIn.options : null;
+export default function Brindis({ tester = false, showcase = false, signIn }: { tester?: boolean; showcase?:boolean; signIn: BrindisAuth }) {
+  const firebase = !showcase && signIn.mode === "firebase" ? signIn.options : null;
   const sessionVersion = useRef(0);
   const [stage, stageTo] = useState<Stage>("cover");
   const [guideOpen, setGuideOpen] = useState(false);
@@ -259,7 +260,7 @@ export default function Brindis({ tester = false, signIn }: { tester?: boolean; 
         headers.set("X-Brindis", "1");
       }
       const url = "/api/brindis" + (circle ? "?circle=" + encodeURIComponent(circle) : "");
-      const res = await fetch(url, {
+      const res = showcase ? (await import("../lib/showcase")).showcaseRequest(action) : await fetch(url, {
         cache: "no-store",
         headers,
         signal: AbortSignal.timeout(15000),
@@ -302,13 +303,14 @@ export default function Brindis({ tester = false, signIn }: { tester?: boolean; 
           obj.state.wishes.find((w) => w.body === normalized && !prevIds.has(w.id)) ||
           obj.state.wishes.find((w) => w.body === normalized) ||
           obj.state.wishes[0];
-        resultTo(saved?.id || "");
-        if (!saved) say("Tu deseo quedó guardado en privado.");
+        resultTo("");
+        const label = labelFor(saved?.sharedTopic ?? null);
+        say(label ? `Deseo guardado · ${label} sumado al mural.` : "Tu deseo quedó guardado en privado.");
       }
       if (obj.room && (!room || room.id !== obj.room.id || screen !== "room")) {
         switchTo("room", obj.room.id, write);
       } else if (action?.op === "leave") {
-        switchTo("browse");
+        switchTo("home");
       } else if (target && !obj.room) {
         switchTo(target === "admin" && !obj.state.facilitator ? "home" : target, undefined, write);
       }
@@ -424,15 +426,16 @@ export default function Brindis({ tester = false, signIn }: { tester?: boolean; 
       warn("Confirmá tu acceso por correo.");
       return;
     }
-    if (match) void request(undefined, match[1], undefined, undefined, false);
+    if (match || h === "#circulos") {
+      history.replaceState(null, "", "#deseos");
+      void request(undefined, undefined, undefined, "home", false);
+    }
     else {
       void request(
         undefined,
         undefined,
         undefined,
-        h === "#circulos"
-          ? "browse"
-          : h === "#facilitacion"
+        h === "#facilitacion"
             ? "admin"
             : h === "#lista"
               ? "list"
@@ -506,7 +509,7 @@ export default function Brindis({ tester = false, signIn }: { tester?: boolean; 
 
   function go(area: Screen, id?: string) {
     if (locked.current) return;
-    if (area === "room" && id) void request(undefined, id);
+    if (area === "room" || area === "browse") switchTo("home");
     else switchTo(area);
   }
 
@@ -590,6 +593,7 @@ export default function Brindis({ tester = false, signIn }: { tester?: boolean; 
                 cover={cover}
                 logOut={firebase ? () => void logOut() : undefined}
               />
+              {showcase && <div className="showcase-disclaimer" role="status">Modo demo · Los deseos de prueba se guardan solo en esta pestaña; no se comparten online.</div>}
               <Deseo
                 guiding={guideOpen}
                 value={value}
@@ -637,8 +641,6 @@ export default function Brindis({ tester = false, signIn }: { tester?: boolean; 
             {issue}
             {screen === "list" ? (
               <WishList />
-            ) : screen === "browse" ? (
-              <Browse />
             ) : screen === "admin" && data?.facilitator ? (
               <Facilitation />
             ) : room ? (

@@ -171,7 +171,11 @@ export const topics: readonly TopicRule[] = [
     /\b(novela\w*|cuentos?|relatos?|libros?|poemas?|poesia|creativa|ficcion|cronicas?)\b/,
     /\b(mails?|emails?|correos?|informes?|reportes?|documentacion|codigo|tests?)\b/,
   ],
-  ["typescript", "TypeScript", "aprender y practicar TypeScript", /\btypescript\b/],
+  ["typescript", "JavaScript y TypeScript", "aprender y practicar JavaScript y TypeScript", /\b(typescript|javascript|java script|ecmascript|js)\b/],
+  ["frontend", "Desarrollo frontend", "crear mejores interfaces web", /\b(frontend|front end|react|vue|angular|svelte|html|css|desarrollo web)\b/],
+  ["backend", "Desarrollo backend", "construir servicios y APIs", /\b(backend|back end|nodejs|node js|api rest|apis rest|servidores web)\b/],
+  ["devops", "DevOps", "automatizar despliegues y aprender infraestructura", /\b(devops|docker|kubernetes|contenedores|ci cd|pipelines de despliegue)\b/],
+  ["design", "Diseño de producto", "mejorar experiencias digitales", /\b(diseno ux|diseno ui|ux ui|user experience|figma|diseno de producto)\b/],
   ["testing", "Pruebas de software", "mejorar la calidad del código con pruebas", /\b(pruebas unitarias|testing|unit tests?|tests? unitarios|automatizar pruebas)\b/],
   ["cloud", "Computación en la nube", "aprender tecnologías cloud", /\b(aws|azure|gcp|google cloud|computacion en la nube|cloud computing)\b/],
   ["security", "Ciberseguridad", "aprender buenas prácticas de seguridad", /\b(ciberseguridad|cybersecurity|seguridad informatica)\b/],
@@ -209,11 +213,11 @@ export const topics: readonly TopicRule[] = [
   ],
 ] as const;
 
-export const catalog = topics.map(([id, name, why]) => ({
+export const catalog = [...topics.map(([id, name, why]) => ({
   id: id as string,
   name: name as string,
   why: why as string,
-}));
+})), { id: "programming", name: "Programación", why: "aprender a programar con proyectos pequeños" }];
 export type Topic = (typeof catalog)[number];
 
 export function privateOnly(s: string) {
@@ -245,8 +249,11 @@ export function classify(s: string): string | null {
     ([, , , subject, context, exclude]) =>
       subject.test(text) && (!context || context.test(text)) && (!exclude || !exclude.test(text)),
   );
+  const genericCode = /\b(programacion|desarrollo de software|aprender a (?:programar|codear)|programar mejor|programar desde cero)\b/;
+  if (!match.length && genericCode.test(text)) return "programming";
   if (match.length !== 1) return null;
   const [id, , , main] = match[0];
+  if (genericCode.test(text) && !["typescript", "frontend", "backend", "devops", "design", "testing", "cloud", "security", "opensource", "ai", "python"].includes(id)) return null;
   // Una segunda intención puede no alcanzar por sí sola para recomendar un círculo.
   // Si aparece en otra parte de la frase, no elijamos solo la más fácil de reconocer.
   const parts = text.split(/ (?:y|o|e|u) /);

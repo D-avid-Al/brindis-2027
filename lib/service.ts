@@ -78,7 +78,12 @@ export function service(db:D1Database, actor: Actor, {previewExamples=false}:{pr
   if(op==="add"||op==="edit"){
    const body=field(b.body,240,3);
    if(op==="edit")await run("UPDATE wishes SET body=?,preference=NULL,shared_topic=NULL WHERE id=? AND uid=? AND body<>?",body,id,uid,body);
-   else await run("INSERT INTO wishes(id,uid,body,created) VALUES(?,?,?,?)",sid(),uid,body,now);
+   else {
+    // The composer discloses automatic anonymous topic sharing before the save.
+    // The server derives the curated label; never accept a shared topic from the client.
+    const topic=b.share===true?shareableTopic({body,preference:null}):null;
+    await run("INSERT INTO wishes(id,uid,body,created,shared_topic) VALUES(?,?,?,?,CASE WHEN ? IS NOT NULL AND NOT EXISTS(SELECT 1 FROM settings WHERE subject=? AND paused=1) THEN ? ELSE NULL END)",sid(),uid,body,now,topic,topic?"t:"+topic:null,topic);
+   }
    return null
   }
   if(op==="delete"){await run("DELETE FROM wishes WHERE id=? AND uid=?",id,uid);return null}
