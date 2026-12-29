@@ -171,7 +171,7 @@ export const topics: readonly TopicRule[] = [
     /\b(novela\w*|cuentos?|relatos?|libros?|poemas?|poesia|creativa|ficcion|cronicas?)\b/,
     /\b(mails?|emails?|correos?|informes?|reportes?|documentacion|codigo|tests?)\b/,
   ],
-  ["typescript", "JavaScript y TypeScript", "aprender y practicar JavaScript y TypeScript", /\b(typescript|javascript|java script|ecmascript)\b/],
+  ["typescript", "JavaScript y TypeScript", "aprender y practicar JavaScript y TypeScript", /\b(typescript|javascript|java script|ecmascript|js)\b/],
   ["frontend", "Desarrollo frontend", "crear mejores interfaces web", /\b(frontend|front end|react|vue|angular|svelte|html|css|desarrollo web)\b/],
   ["backend", "Desarrollo backend", "construir servicios y APIs", /\b(backend|back end|nodejs|node js|api rest|apis rest|servidores web)\b/],
   ["devops", "DevOps", "automatizar despliegues y aprender infraestructura", /\b(devops|docker|kubernetes|contenedores|ci cd|pipelines de despliegue)\b/],
