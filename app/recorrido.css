@@ -695,3 +695,12 @@ dialog.tour {
 .topic-connect-demo-draft{margin-top:14px;padding-top:12px;border-top:1px solid #b8a0ca40}.topic-connect-demo-draft p{white-space:pre-line;margin-top:8px}.topic-connect-demo-draft small{color:#d8c6ea}
 
 .topic-connect-links{display:flex;gap:12px;align-items:center;flex-wrap:wrap}
+
+.topic-connect-people{margin-top:14px;border-top:1px solid #b8a0ca40;padding-top:10px}
+.topic-connect-people summary{cursor:pointer;color:#e2d4ea;font-weight:600;padding:6px 0}
+.topic-connect-people p{font-size:.85rem;margin:5px 0}
+.topic-connect-people ul{list-style:none;margin:0;padding:0}
+.topic-connect-people li{display:flex;align-items:center;gap:10px;justify-content:space-between;border-bottom:1px solid #b8a0ca25;min-height:42px}
+.topic-connect-people li span{overflow-wrap:anywhere;min-width:0}
+.topic-connect-copy{flex:none;width:40px;height:40px;display:grid;place-items:center;border:0;background:transparent;color:#cdf495;cursor:pointer}
+.topic-connect-copy svg{width:16px;height:16px}
