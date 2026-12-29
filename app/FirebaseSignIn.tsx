@@ -4,6 +4,7 @@ import { useEffect, useRef, useState, type FormEvent } from "react";
 import { GoogleAuthProvider, getRedirectResult, isSignInWithEmailLink, sendSignInLinkToEmail, signInWithEmailLink, signInWithPopup, signInWithRedirect } from "firebase/auth";
 import { firebaseAuth } from "../lib/firebase-browser";
 import type { FirebaseOptions } from "../lib/firebase-settings";
+import { preferGoogleRedirect } from "../lib/google-login";
 
 const emailKey = "brindis:email-link";
 function savedEmail() { try { return sessionStorage.getItem(emailKey) ?? ""; } catch { return ""; } }
@@ -77,15 +78,15 @@ export function FirebaseSignIn({ options, onSignedIn, customMail=false }: { cust
     try {
       const auth = firebaseAuth(options);
       const provider = new GoogleAuthProvider();
-      if (typeof window.open !== "function") { await signInWithRedirect(auth, provider); return; }
+      if (typeof window.open !== "function"||preferGoogleRedirect(navigator.userAgent,navigator.maxTouchPoints)) { await signInWithRedirect(auth, provider); return; }
       await signInWithPopup(auth, provider);
       callback.current();
     } catch (error) {
       const code = typeof error === "object" && error && "code" in error && typeof error.code === "string" && /^auth\/[a-z-]+$/.test(error.code) ? error.code : "auth/unknown";
-      if (code === "auth/popup-blocked") {
+      if (code === "auth/popup-blocked"||code === "auth/operation-not-supported-in-this-environment") {
         try { await signInWithRedirect(firebaseAuth(options), new GoogleAuthProvider()); return; } catch {}
       }
-      setStatus("No se pudo completar el acceso con Google (" + code + "). Volvé a intentar.");
+      setStatus(preferGoogleRedirect(navigator.userAgent,navigator.maxTouchPoints)?"No pudimos conectar con Google. Si abriste Brindis desde otra app, abrí el enlace en Chrome o Safari y volvé a intentar.":"No se pudo completar el acceso con Google (" + code + "). Volvé a intentar.");
     } finally { setBusy(false); }
   }
 
