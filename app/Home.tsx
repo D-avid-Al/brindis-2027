@@ -6,7 +6,7 @@ import { labelFor } from "../lib/temas";
 import {SharedControl} from "./Temas";
 import type {CircleView} from "../lib/service";
 function WishItem({ w }: { w: Wish }) {
-  const { show, busy, act } = useBrindis();
+  const { show, busy } = useBrindis();
   return (
     <li className="entry">
       <p>{w.body}</p>
@@ -17,7 +17,7 @@ function WishItem({ w }: { w: Wish }) {
       ) : (
         <span className="entry-tag"><LockKeyhole aria-hidden /> Sin sugerencias por privacidad</span>
       )}
-      {w.aiPending&&<button className="link entry-tag" disabled={busy} onClick={()=>void act({op:"cancelAi",id:w.id},"Revisión IA cancelada.")}>Pendiente de IA · Cancelar</button>}
+      {w.aiPending&&<span className="entry-tag" role="status">Tema por asignar</span>}
       <div className="entry-tools">
         <button
           className="icon"

@@ -80,7 +80,7 @@ function Content({d}:{d:Modal}){
  <div className="actions"><button type="button" className="link" onClick={()=>show(null)}>Cancelar</button><button className="primary" disabled={busy||normalized.length<3||normalized===d.wish.body}>Guardar cambios</button></div></form>;
  if(d.kind==="tag")return <form className="stack" onSubmit={e=>{e.preventDefault();void act({op:"setTopic",id:d.wish.id,topic},"Tema actualizado.")}}><h2 id="dialog-title">Elegí un tema</h2>
  <p>“{d.wish.body}”</p>
- <label>Tema privado<select value={topic} onChange={e=>pick(e.target.value)}><option value="none">Dejar sin tema</option><option value="auto">Usar sugerencia automática</option>{data.topics.filter(t=>!t.paused&&!t.id.startsWith("private-")).sort((a,b)=>a.name.localeCompare(b.name,"es")).map(t=><option key={t.id} value={t.id}>{t.name}</option>)}</select></label>
+  <label>Tema privado<select value={topic} onChange={e=>pick(e.target.value)}><option value="none">Guardar en privado, sin tema</option><option value="auto">Usar sugerencia automática</option>{data.topics.filter(t=>!t.paused&&!t.id.startsWith("private-")).sort((a,b)=>a.name.localeCompare(b.name,"es")).map(t=><option key={t.id} value={t.id}>{t.name}</option>)}</select></label>
  <div className="private"><LockKeyhole/>{d.wish.sharedTopic?"Al cambiar de tema, se retira el aporte anterior.":"Elegir un tema no lo publica por sí solo."}</div>
  <div className="actions"><button type="button" className="link" onClick={()=>show(null)}>Cancelar</button><button className="primary" disabled={busy||initialTopic===topic}>Guardar tema</button></div></form>;
  const leave=d.kind==="leave";const wish=d.kind==="remove";
