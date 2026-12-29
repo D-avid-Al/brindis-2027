@@ -16,7 +16,6 @@ import {
   Check,
   ChefHat,
   ChevronDown,
-  ChevronRight,
   Lightbulb,
   Footprints,
   FlaskConical,
@@ -259,7 +258,15 @@ export function Recommendation({
   );
 }
 
-const previewSize = 5;
+const previewSize = 9;
+const muralColors = ["#cdf495", "#e2c7ff", "#fff0d0", "#a8e3ed", "#f4c1dd"];
+
+function muralColor(id: string) {
+  // A topic keeps its colour even when the number of votes changes.
+  let hash = 0;
+  for (const letter of id) hash = (hash * 31 + letter.charCodeAt(0)) >>> 0;
+  return muralColors[hash % muralColors.length];
+}
 
 export function Mural({
   hidden,
@@ -274,14 +281,15 @@ export function Mural({
   const [expanded, setExpanded] = useState(false);
   const firstExtra = useRef<HTMLButtonElement>(null);
   const empty = totals.length === 0;
-  const peak = totals[0]?.count ?? 0;
+  const peak = Math.max(0, ...totals.map((topic) => topic.count));
+  const contributions = totals.reduce((sum, topic) => sum + topic.count, 0);
   return (
     <section className="mural" hidden={hidden} aria-labelledby="mural-heading">
       <div className="mural-head" data-guide="mural">
         <div>
           <h2 id="mural-heading">Mural del equipo</h2>
-          {empty && <p>Acá van los temas que el equipo decida compartir.</p>}
-          {!empty && <p>{preview ? "Prueba local · temas más elegidos primero" : "Los temas más elegidos aparecen primero."}</p>}
+          <p>Los temas más elegidos crecen. Tocá uno para descubrirlo.</p>
+          {preview && <p className="mural-test">Prueba local</p>}
         </div>
         <button
           type="button"
@@ -293,31 +301,47 @@ export function Mural({
           <RefreshCw aria-hidden />
         </button>
       </div>
-      {!empty && (
-        <ul className="mural-topics" id="mural-topics">
-          {totals.map(({ id, name, count }, index) => {
-            const Icon = icons[id] || Sparkle;
-            const scale = { "--weight": prominence(count, peak) } as CSSProperties;
-            return (
-              <li key={id} style={scale} hidden={!expanded && index >= previewSize}>
-                <button
-                  type="button"
-                  ref={index === previewSize ? firstExtra : undefined}
-                  disabled={busy}
-                  onClick={() => choose(id)}
-                >
-                  <span className="topic-icon" aria-hidden>
-                    {id === "run" ? <Zapatilla /> : <Icon />}
-                  </span>
-                  <strong>{name}</strong>
-                  <span className="topic-count"><Count n={count} word="persona" /></span>
-                  <ChevronRight aria-hidden />
-                </button>
-              </li>
-            );
-          })}
-        </ul>
-      )}
+      <div className="mural-stage">
+        {empty ? (
+          <div className="mural-empty">
+            <span className="mural-empty-art" aria-hidden="true">
+              <Brillo /><Brillo /><Brillo />
+            </span>
+            <strong>Todo empieza con un deseo.</strong>
+            <p>Compartí el tema de tu deseo y dale el primer color al mural.</p>
+          </div>
+        ) : (
+          <>
+            <p className="mural-stats" aria-live="polite">
+              <span><Count n={totals.length} word="tema" /></span>
+              <span aria-hidden="true">·</span>
+              <span><Count n={contributions} word="aporte" /></span>
+            </p>
+            <ul className="mural-topics" id="mural-topics" aria-label="Nube de temas compartidos">
+              {totals.map(({ id, name, count }, index) => {
+                // A bounded logarithmic scale preserves minority labels at a legible size.
+                const relative = peak <= 1 ? .28 : prominence(count, peak) / prominence(peak, peak);
+                const weight = totals.length === 1 ? .94 : .15 + relative * (totals.length > 6 ? .68 : .85);
+                const scale = { "--weight": weight, "--topic-tone": muralColor(id) } as CSSProperties;
+                return (
+                  <li key={id} style={scale} hidden={!expanded && index >= previewSize}>
+                    <button
+                      type="button"
+                      ref={index === previewSize ? firstExtra : undefined}
+                      disabled={busy}
+                      aria-label={name + ", " + count + (count === 1 ? " persona" : " personas") + ". Ver tema"}
+                      onClick={() => choose(id)}
+                    >
+                      <strong>{name}</strong>
+                      <span className="topic-count"><Count n={count} word="persona" /></span>
+                    </button>
+                  </li>
+                );
+              })}
+            </ul>
+          </>
+        )}
+      </div>
       {totals.length > previewSize && (
         <button
           className="mural-more"
@@ -338,7 +362,6 @@ export function Mural({
     </section>
   );
 }
-
 const inspiration = [
   ["Aprender TypeScript", "Hablar inglés con confianza", "Escribir mejores pruebas unitarias"],
   ["Aprender computación en la nube", "Contribuir a un proyecto open source", "Obtener una certificación técnica"],
