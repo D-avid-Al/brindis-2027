@@ -264,3 +264,34 @@ test("El organizador puede crear chat sin permisos de facilitación y los demás
  assert.equal((await b.snapshot()).canAutoCreateChat,false);
  await assert.rejects(()=>b.mutate({op:"createGoogleChat",topic:"typescript",accessToken:"fake"}),Refused);
 });
+test("Organizador: crea un solo espacio por tema, solo invitados que aceptaron",async()=>{
+ const {db,sqlite}=world();
+ const {chatQueue,organizeChat}=await import("../lib/chat-organizer.ts");
+ const a=service(db,{uid:"member-a",email:"a@example.com",facilitator:false});
+ const b=service(db,{uid:"member-b",email:"b@example.com",facilitator:false});
+ await a.mutate({op:"add",body:"Aprender TypeScript",share:true});
+ const join={op:"connect",topic:"typescript",accept:true,scope:"all-topic"};
+ await a.mutate(join);
+ assert.deepEqual(await chatQueue(db),[]);
+ await b.mutate(join);
+ sqlite.prepare("INSERT INTO topic_connections(topic,uid,email,cohort,joined_at,consent_version) VALUES(?,?,?,?,?,0)").run("typescript","old","old@example.com",1,1);
+ assert.deepEqual((await chatQueue(db)).map(x=>x.count),[2]);
+ const original=globalThis.fetch;let createCalls=0;
+ globalThis.fetch=async(url,init)=>{
+  if(String(url).includes("userinfo"))return Response.json({email:"organizer@example.com",email_verified:true});
+  createCalls++;
+  const data=JSON.parse(String(init?.body));
+  assert.deepEqual(data.memberships.map((m:{member:{name:string}})=>m.member.name),["users/a@example.com","users/b@example.com"]);
+  assert.equal(data.space.externalUserAllowed,false);
+  return Response.json({name:"spaces/AAAOrganized"});
+ };
+ try{
+  const args={uid:"organizer",email:"organizer@example.com",token:"ya29.ABCDEFGHIJKLMNOPQRSTUVWXYZ",topic:"typescript"};
+  const result=await organizeChat(db,args);assert.equal(result.state,"created");
+  assert.equal((await a.connections())[0].chatUrl,"https://chat.google.com/room/AAAOrganized");
+  assert.equal((await b.connections())[0].canEditLink,false);
+  await assert.rejects(()=>a.mutate({op:"linkChat",topic:"typescript",url:"https://chat.google.com/room/AAAOther"}),Refused);
+  await organizeChat(db,args);assert.equal(createCalls,1);
+  assert.deepEqual(await chatQueue(db),[]);
+ }finally{globalThis.fetch=original}
+});

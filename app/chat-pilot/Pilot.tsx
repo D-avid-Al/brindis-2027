@@ -65,6 +65,7 @@ export default function Pilot({config}:{config:FirebaseOptions}){
   <h1>Prueba de Google Chat</h1><p>Usá la cuenta organizadora. La prueba crea un espacio privado sin incorporar a ningún compañero.</p>
   <button className="primary" type="button" onClick={()=>void run()} disabled={busy||!!url}>{busy?"Autorizando…":"Autorizar y crear espacio de prueba"}</button>
   <p role="status">{status}</p>{url&&<a target="_blank" rel="noopener noreferrer" href={url}>Abrir el espacio de prueba</a>}
+  <p>{url&&<a href="/chat-organizer">Abrir el organizador de grupos</a>}</p>
   <p><a href="/#deseos">Volver a Deseos 2027</a></p>
  </section></main>;
 }

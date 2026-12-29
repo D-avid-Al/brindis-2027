@@ -38,7 +38,7 @@ export function service(db:D1Database, actor: Actor, {previewExamples=false,allo
  async function connections(){
   const rows=await all<{topic:string,cohort:number,email:string,own:number,name:string|null,paused:number|null,url:string|null,editLink:number}>(
    `SELECT mine.topic,mine.cohort,peer.email,peer.uid=? AS own,a.name,s.paused,l.url,
-     CASE WHEN l.linked_by=? OR NOT EXISTS(SELECT 1 FROM topic_connections member WHERE member.topic=mine.topic AND member.uid=l.linked_by AND member.consent_version=1) THEN 1 ELSE 0 END AS editLink
+     CASE WHEN l.linked_by LIKE 'managed:%' THEN 0 WHEN l.linked_by=? OR NOT EXISTS(SELECT 1 FROM topic_connections member WHERE member.topic=mine.topic AND member.uid=l.linked_by AND member.consent_version=1) THEN 1 ELSE 0 END AS editLink
      FROM topic_connections mine JOIN topic_connections peer ON peer.topic=mine.topic AND peer.consent_version=1
      LEFT JOIN ai_topics a ON a.id=mine.topic LEFT JOIN settings s ON s.subject='t:'||mine.topic
      LEFT JOIN topic_connection_links l ON l.topic=mine.topic
@@ -162,7 +162,7 @@ export function service(db:D1Database, actor: Actor, {previewExamples=false,allo
   if(op==="connect"||op==="disconnect"||op==="linkChat"){
    const topic=field(b.topic,80);
    if(op==="disconnect"){
-    await db.batch([prep("DELETE FROM topic_connections WHERE topic=? AND uid=?",topic,uid),prep("DELETE FROM topic_connection_links WHERE topic=? AND NOT EXISTS(SELECT 1 FROM topic_connections WHERE topic=? AND consent_version=1)",topic,topic)]);
+    await db.batch([prep("DELETE FROM topic_connections WHERE topic=? AND uid=?",topic,uid),prep("DELETE FROM topic_connection_links WHERE topic=? AND linked_by NOT LIKE 'managed:%' AND NOT EXISTS(SELECT 1 FROM topic_connections WHERE topic=? AND consent_version=1)",topic,topic)]);
     return null
    }
    if(op==="linkChat"){
@@ -172,7 +172,7 @@ export function service(db:D1Database, actor: Actor, {previewExamples=false,allo
       SELECT ?,?,?,? WHERE EXISTS(SELECT 1 FROM topic_connections WHERE topic=? AND uid=? AND consent_version=1)
         AND NOT EXISTS(SELECT 1 FROM settings WHERE subject=? AND paused=1)
       ON CONFLICT(topic) DO UPDATE SET url=excluded.url,linked_by=excluded.linked_by,linked_at=excluded.linked_at
-      WHERE topic_connection_links.linked_by=excluded.linked_by OR NOT EXISTS(SELECT 1 FROM topic_connections WHERE topic=excluded.topic AND uid=topic_connection_links.linked_by AND consent_version=1)`,
+      WHERE topic_connection_links.linked_by NOT LIKE 'managed:%' AND (topic_connection_links.linked_by=excluded.linked_by OR NOT EXISTS(SELECT 1 FROM topic_connections WHERE topic=excluded.topic AND uid=topic_connection_links.linked_by AND consent_version=1))`,
      topic,url,uid,now,topic,uid,"t:"+topic);
     if(!changed.meta.changes)reject("Solo quienes participan y administran el enlace pueden cambiarlo.",403);
     return null
