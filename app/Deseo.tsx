@@ -191,7 +191,7 @@ export function Deseo({
       window.removeEventListener("resize", resize);
       document.fonts?.removeEventListener("loadingdone", resize);
     };
-  }, [value, joining, guiding]);
+  }, [value, joining, guiding, normalHome]);
 
   useEffect(() => {
     if (current && !joining && !saving) {
@@ -255,7 +255,7 @@ export function Deseo({
         </div>
         {problem}
       </div>
-      {(!joining || guiding) && (
+      {normalHome && (
         <form
           className="composer"
           onSubmit={(e) => {
@@ -364,7 +364,7 @@ export function Deseo({
         </section>
       )}
       <Mural hidden={!normalHome} preview={tester} choose={chooseTopic} />
-      {!joining && !saving && recent.length > 0 && (
+      {normalHome && recent.length > 0 && (
         <div className="st-aux">
           <details className="constellation st-recent" ref={recents}>
             <summary>
