@@ -3,7 +3,7 @@ import { useLayoutEffect, useRef, useState, type KeyboardEvent } from "react";
 import { ArrowLeft, ArrowRight, Check } from "lucide-react";
 import { guideLayout } from "../lib/guia";
 
-const steps = [
+const homeSteps = [
   {
     target: "editor",
     title: "Escribí tu deseo",
@@ -21,7 +21,8 @@ const steps = [
   },
 ] as const;
 
-export function Guia({ finish }: { finish: () => void }) {
+export type GuideStep = {target:string;title:string;body:string};
+export function Guia({ finish, steps=homeSteps }: { finish: () => void; steps?:readonly GuideStep[] }) {
   const [step, setStep] = useState(0);
   const dialog = useRef<HTMLDialogElement>(null);
   const heading = useRef<HTMLHeadingElement>(null);
