@@ -25,3 +25,7 @@ test("Simulación incorpora datos separados sin modificar recuentos ni deseos lo
  assert.deepEqual(after.state.totals,before.state.totals);
  assert.equal(fixture[1].count,4);
 });
+test("La demo también impide deseos duplicados",async()=>{
+ assert.equal(showcaseRequest({op:"add",body:"Practicar guitarra"}).status,200);
+ assert.equal(showcaseRequest({op:"add",body:"  practicar  guitarra"}).status,409);
+});

@@ -51,6 +51,19 @@ function session() {
   return { a, b, admin, user, add, totals, contribute };
 }
 
+test("No admite el mismo deseo de una persona, pero sí de personas distintas",async()=>{
+ const {a,b}=session();
+ await a.mutate({op:"add",body:"Aprender TypeScript",share:true});
+ await assert.rejects(()=>a.mutate({op:"add",body:"  aprender   typescript  ",share:true}),/Ya tenés ese deseo/);
+ await b.mutate({op:"add",body:"Aprender TypeScript",share:true});
+ assert.equal((await a.snapshot()).wishes.length,1);
+ assert.equal((await b.snapshot()).wishes.length,1);
+ await a.mutate({op:"add",body:"Aprender Python"});
+ const other=(await a.snapshot()).wishes.find(w=>w.body==="Aprender Python")!;
+ await assert.rejects(()=>a.mutate({op:"edit",id:other.id,body:"Aprender TypeScript"}),/Ya tenés ese deseo/);
+ assert.equal((await a.snapshot()).totals.find(t=>t.id==="typescript")?.count,2);
+});
+
 test("La migración, guardar y un aporte inválido no publican nada", async () => {
   const { a, b, admin, user, add, totals, contribute } = session();
   const id = await add(a, "Correr mis primeros 5 km en una calle secreta");

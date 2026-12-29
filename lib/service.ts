@@ -78,13 +78,17 @@ export function service(db:D1Database, actor: Actor, {previewExamples=false}:{pr
   const id=typeof b.id==="string"?b.id:"";
   if(op==="add"||op==="edit"){
    const body=field(b.body,240,3);
-   if(op==="edit")await run("UPDATE wishes SET body=?,preference=NULL,shared_topic=NULL,ai_opt_in=0,ai_topic=NULL,ai_reviewed_at=NULL WHERE id=? AND uid=? AND body<>?",body,id,uid,body);
+   if(op==="edit"){
+    const changed=await run("UPDATE wishes SET body=?,preference=NULL,shared_topic=NULL,ai_opt_in=0,ai_topic=NULL,ai_reviewed_at=NULL WHERE id=? AND uid=? AND body<>? AND NOT EXISTS(SELECT 1 FROM wishes WHERE uid=? AND id<>? AND body=? COLLATE NOCASE)",body,id,uid,body,uid,id,body);
+    if(!changed.meta.changes&&await first("SELECT id FROM wishes WHERE uid=? AND id<>? AND body=? COLLATE NOCASE",uid,id,body))reject("Ya tenés ese deseo guardado.",409);
+   }
    else {
     // The composer discloses automatic anonymous topic sharing before the save.
     // The server derives the curated label; never accept a shared topic from the client.
     const topic=b.share===true?shareableTopic({body,preference:null}):null;
     const aiOptIn=b.share===true&&b.aiReview===true&&!privateOnly(body)?1:0;
-    await run("INSERT INTO wishes(id,uid,body,created,shared_topic,ai_opt_in) VALUES(?,?,?,?,CASE WHEN ? IS NOT NULL AND NOT EXISTS(SELECT 1 FROM settings WHERE subject=? AND paused=1) THEN ? ELSE NULL END,?)",sid(),uid,body,now,topic,topic?"t:"+topic:null,topic,aiOptIn);
+    const inserted=await run("INSERT INTO wishes(id,uid,body,created,shared_topic,ai_opt_in) SELECT ?,?,?,?,CASE WHEN ? IS NOT NULL AND NOT EXISTS(SELECT 1 FROM settings WHERE subject=? AND paused=1) THEN ? ELSE NULL END,? WHERE NOT EXISTS(SELECT 1 FROM wishes WHERE uid=? AND body=? COLLATE NOCASE)",sid(),uid,body,now,topic,topic?"t:"+topic:null,topic,aiOptIn,uid,body);
+    if(!inserted.meta.changes)reject("Ya tenés ese deseo guardado.",409);
    }
    return null
   }

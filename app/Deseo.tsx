@@ -148,7 +148,8 @@ export function Deseo({
   const normalHome = guiding || (!saving && !joining && !wish && !selected);
   const body = value.trim().replace(/\s+/g, " ");
   const tooShort = value.length > 0 && body.length < 3;
-  const valid = body.length >= 3 && !busy && !saving && !guiding;
+  const duplicate=body.length>=3&&data.wishes.some(w=>w.body.trim().replace(/\s+/g," ").toLocaleLowerCase("es")===body.toLocaleLowerCase("es"));
+  const valid = body.length >= 3 && !duplicate && !busy && !saving && !guiding;
 
   function focusInput() {
     requestAnimationFrame(() => input.current?.focus());
@@ -300,7 +301,7 @@ export function Deseo({
             <p id="wish-hint">
               <LockKeyhole aria-hidden />
               <span aria-live="polite">
-                {tooShort ? "Escribí al menos 3 caracteres." : aiEnabled ? "La IA clasifica tu deseo sin identidad. Solo se publica el tema." : "Solo se publica el tema, sin tu nombre."}
+                {tooShort ? "Escribí al menos 3 caracteres." : duplicate ? "Ya tenés ese deseo guardado." : aiEnabled ? "La IA clasifica tu deseo sin identidad. Solo se publica el tema." : "Solo se publica el tema, sin tu nombre."}
               </span>
               {value.length > 199 && <span>{value.length}/240</span>}
             </p>

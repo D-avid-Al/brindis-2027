@@ -640,42 +640,15 @@ dialog.tour {
   .book-heading h1 span { font-size: .79rem; padding-inline: 6px; }
 }
 
-/* La nube agrupa palabras de verdad, sin tarjetas ni cifras debajo de cada término. */
-.mural-topics.mural-cloud {
-  display: block;
-  position: relative;
-  width: 100%;
-  padding: 0;
-  min-height: 0;
-  margin: 8px 0 12px;
-  overflow: visible;
-}
-.mural-cloud li { position: absolute; margin: 0; max-width: none; }
-.mural-topics.mural-cloud button {
-  position: absolute;
-  left: 50%; top: 50%;
-  width: var(--cloud-width); height: var(--cloud-height);
-  min-height: 0; max-width: none;
-  padding: 0;
-  border-radius: 5px;
-  white-space: nowrap;
-  transform: translate(-50%,-50%) rotate(var(--cloud-angle));
-  transition: background-color .16s ease, filter .16s ease;
-}
-.mural-topics.mural-cloud strong {
-  font: 650 var(--cloud-size)/1.13 var(--st-sans);
-  letter-spacing: -.026em;
-  white-space: nowrap;
-  overflow-wrap: normal;
-  text-wrap: nowrap;
-  text-shadow: 0 1px 5px #100a18a0;
-}
-.mural-topics.mural-cloud .cloud-wrap strong { white-space:normal; text-wrap:balance; overflow-wrap:anywhere; padding-inline:6px; }
-.mural-topics.mural-cloud button:not(:disabled):is(:hover,:active) {
-  transform: translate(-50%,-50%) rotate(var(--cloud-angle));
-  filter: brightness(1.12);
-}
-.mural-topics.mural-cloud button:focus-visible { outline: 2px solid var(--topic-tone); outline-offset: 1px; }
+/* D3-cloud posiciona las palabras por sus contornos de píxeles. SVG conserva interacción y nitidez. */
+.mural-cloud-wrap { width:100%; margin:8px 0 15px; min-height:120px; }
+.mural-cloud-svg { display:block; width:100%; height:auto; overflow:visible; font-family:var(--st-sans); }
+.mural-cloud-svg g[role=button] { cursor:pointer; outline:none; }
+.mural-cloud-svg g[aria-disabled=true] { cursor:default; opacity:.7; }
+.mural-cloud-svg g:not([aria-disabled=true]):hover text,
+.mural-cloud-svg g:focus-visible text { paint-order:stroke; stroke:#fff7ed55; stroke-width:1.2px; filter:brightness(1.2); }
+.mural-cloud-svg g:focus-visible { outline:2px solid #cdf495; outline-offset:3px; }
+.mural-fallback { padding:12px; font:600 1rem/1.2 var(--st-sans); gap:8px; }
 /* La sección privada no mueve ni redimensiona la foto al desplegarla. */
 .cinema.app .st-aux .st-recent,
 .cinema.app .st-aux .st-recent[open] {
@@ -692,5 +665,5 @@ dialog.tour {
 .cinema.app .st-recent[open] .constellation-head { padding: 8px 0 7px; border-top: 1px solid #e6d5ff24; }
 .cinema.app .st-recent .wish-ribbon { padding-bottom: 2px; }
 @media (prefers-reduced-motion: reduce) {
-  .mural-topics.mural-cloud button { transition: none; }
+  .mural-cloud-svg g { transition: none; }
 }

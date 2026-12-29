@@ -37,7 +37,7 @@ import {
   Waves,
 } from "lucide-react";
 import { labelFor } from "../lib/temas";
-import { packMural } from "../lib/mural-layout";
+import { createWordCloud, type CloudData } from "../lib/mural-layout";
 import { useBrindis, Count, type Wish } from "./shared";
 import type { CircleView } from "../lib/service";
 
@@ -280,26 +280,25 @@ export function Mural({
 }) {
   const { data: { totals }, busy, refresh } = useBrindis();
   const [expanded, setExpanded] = useState(false);
-  const firstExtra = useRef<HTMLButtonElement>(null);
-  const cloud = useRef<HTMLUListElement>(null);
+  const firstExtra = useRef<SVGGElement>(null);
+  const cloud = useRef<HTMLDivElement>(null);
   const visible = useMemo(()=>expanded?totals:totals.slice(0,previewSize),[totals,expanded]);
-  const [layout,setLayout]=useState(()=>packMural(visible,320));
+  const [layout,setLayout]=useState<CloudData|null>(null);
   useEffect(()=>{
     const el=cloud.current;
     if(!el||hidden)return;
     let active=true,lastWidth=0;
-    const canvas=document.createElement("canvas").getContext("2d");
     const family=getComputedStyle(el).getPropertyValue("--st-sans").trim()||getComputedStyle(el).fontFamily;
     const render=(force=false)=>{
       if(!active)return;
       const w=Math.floor(el.clientWidth);
       if(!w||(!force&&w===lastWidth))return;
       lastWidth=w;
-      setLayout(packMural(visible,w,canvas?(text,size)=>{canvas.font=`650 ${size}px ${family}`;return canvas.measureText(text).width}:undefined));
+      try{setLayout(createWordCloud(visible,w,family));}catch{setLayout(null);}
     };
-    render(true);
-    const observer=new ResizeObserver(()=>render());observer.observe(el);
+    // Load the actual typeface before rasterizing glyphs for accurate placement.
     void document.fonts?.ready.then(()=>render(true));
+    const observer=new ResizeObserver(()=>render());observer.observe(el);
     return ()=>{active=false;observer.disconnect()};
   },[visible,hidden]);
   const empty = totals.length === 0;
@@ -338,25 +337,14 @@ export function Mural({
               <span aria-hidden="true">·</span>
               <span><Count n={contributions} word="aporte" /></span>
             </p>
-            <ul className="mural-topics mural-cloud" ref={cloud} id="mural-topics" aria-label="Nube de temas compartidos" style={{height:layout.height}}>
-              {layout.words.filter(w=>visible.some(t=>t.id===w.id)).map(({ id, name, count, font, left, top, width, height, horizontalWidth, horizontalHeight, vertical, wrapped }, index) => {
-                const position={left,top,width,height,"--topic-tone":muralColor(id),"--cloud-size":`${font}px`,"--cloud-width":`${horizontalWidth}px`,"--cloud-height":`${horizontalHeight}px`,"--cloud-angle":vertical?"-90deg":"0deg"} as CSSProperties;
-                return (
-                  <li key={id} style={position} className={wrapped?"cloud-wrap":undefined}>
-                    <button
-                      type="button"
-                      ref={index === previewSize ? firstExtra : undefined}
-                      disabled={busy}
-                      aria-label={name + ", " + count + (count === 1 ? " persona" : " personas") + ". Ver tema"}
-                      title={count+(count===1?" persona":" personas")}
-                      onClick={() => choose(id)}
-                    >
-                      <strong>{name}</strong>
-                    </button>
-                  </li>
-                );
-              })}
-            </ul>
+            <div className="mural-cloud-wrap" ref={cloud} id="mural-topics" aria-label="Nube de temas compartidos">
+              {layout&&layout.words.length===visible.length?<svg className="mural-cloud-svg" viewBox={`0 0 ${layout.width} ${layout.height}`} width={layout.width} height={layout.height} aria-label="Nube de temas compartidos">
+                {layout.words.map(({id,name,count,x,y,size,angle},index)=><g key={id} ref={index===previewSize?firstExtra:undefined} role="button" tabIndex={busy?-1:0} aria-disabled={busy} aria-label={`${name}, ${count} ${count===1?"persona":"personas"}. Ver tema`} transform={`translate(${x},${y}) rotate(${angle})`} onClick={()=>{if(!busy)choose(id)}} onKeyDown={e=>{if(!busy&&(e.key==="Enter"||e.key===" ")){e.preventDefault();choose(id)}}}>
+                  <title>{name} · {count} {count===1?"persona":"personas"}</title>
+                  <text textAnchor="middle" fill={muralColor(id)} fontSize={size} fontWeight={650}>{name}</text>
+                </g>)}
+              </svg>:<ul className="mural-topics mural-fallback">{visible.map(t=><li key={t.id}><button type="button" disabled={busy} onClick={()=>choose(t.id)} style={{color:muralColor(t.id)}} aria-label={`${t.name}, ${t.count} personas. Ver tema`}>{t.name}</button></li>)}</ul>}
+            </div>
           </>
         )}
       </div>

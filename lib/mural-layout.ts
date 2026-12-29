@@ -1,70 +1,40 @@
+import CloudLayout,{type PlacedSprite} from "d3-cloud";
 import type {TopicTotal} from "./temas.ts";
 
-export type CloudWord=TopicTotal&{font:number;left:number;top:number;width:number;height:number;horizontalWidth:number;horizontalHeight:number;vertical:boolean;wrapped:boolean};
-export type CloudLayout={width:number;height:number;words:CloudWord[]};
-type Measure=(text:string,size:number)=>number;
-const approximate:Measure=(text,size)=>Array.from(text).reduce((sum,ch)=>sum+(/\s/.test(ch)?.31:/[ilIíí.,!]/.test(ch)?.32:/[MWmw]/.test(ch)?.88:/[A-ZÁÉÍÓÚÑ]/.test(ch)?.68:.57),0)*size;
-
-/** Deterministic, collision-free center-out packing. The word's rectangle includes its hit area. */
-export function packMural(topics:TopicTotal[],availableWidth:number,measure:Measure=approximate):CloudLayout{
-  const width=Math.max(210,Math.floor(availableWidth));
-  if(!topics.length)return {width,height:0,words:[]};
-  const ordered=topics.slice().sort((a,b)=>b.count-a.count||a.id.localeCompare(b.id));
-  const peak=Math.max(1,...ordered.map(t=>t.count));
-  const maxFont=Math.min(53,Math.max(30,width*.079));
-  const minFont=width<360?13:15;
-  const gap=width<360?5:6;
-  const pad=8;
-  const specs=ordered.map((topic,index)=>{
-    let font=Math.round(minFont+(maxFont-minFont)*Math.pow(topic.count/peak,1.65));
-    const maxText=width-pad*2-gap*2;
-    while(font>minFont&&measure(topic.name,font)>maxText)font--;
-    const wrapped=measure(topic.name,font)>maxText;
-    const horizontalWidth=Math.min(width-pad*2,Math.ceil(measure(topic.name,font))+gap*2);
-    const horizontalHeight=Math.max(30,Math.ceil(font*1.13*(wrapped?1+Math.ceil(measure(topic.name,font)/maxText):1))+gap*2);
-    const rotate=!wrapped&&index>1&&ordered.length>=6&&index%4===3&&horizontalWidth<Math.min(width*.43,194);
-    return {...topic,font,horizontalWidth,horizontalHeight,rotate,wrapped};
-  });
-  const area=specs.reduce((n,s)=>n+s.horizontalWidth*s.horizontalHeight,0);
-  let height=Math.max(ordered.length===1?108:155,Math.ceil(area/(width*.80))+24);
-  const step=width<360?5:6;
-  for(let attempt=0;attempt<7;attempt++,height=Math.ceil(height*1.24)+18){
-    const centers:{x:number;y:number;score:number}[]=[];
-    const cx=width/2,cy=height/2;
-    for(let y=pad;y<=height-pad;y+=step)for(let x=pad;x<=width-pad;x+=step){
-      centers.push({x,y,score:(x-cx)**2+1.25*(y-cy)**2});
-    }
-    centers.sort((a,b)=>a.score-b.score||a.y-b.y||a.x-b.x);
-    const words:CloudWord[]=[];
-    for(const s of specs){
-      let placed:CloudWord|undefined;
-      const rotations=s.rotate?[true,false]:[false];
-      for(const vertical of rotations){
-        const w=vertical?s.horizontalHeight:s.horizontalWidth;
-        const h=vertical?s.horizontalWidth:s.horizontalHeight;
-        for(const c of centers){
-          const left=Math.round(c.x-w/2),top=Math.round(c.y-h/2);
-          if(left<pad||top<pad||left+w>width-pad||top+h>height-pad)continue;
-          if(words.some(p=>left<p.left+p.width&&left+w>p.left&&top<p.top+p.height&&top+h>p.top))continue;
-          placed={id:s.id,name:s.name,count:s.count,font:s.font,left,top,width:w,height:h,horizontalWidth:s.horizontalWidth,horizontalHeight:s.horizontalHeight,vertical,wrapped:s.wrapped};
-          break;
-        }
-        if(placed)break;
-      }
-      if(!placed)break;
-      words.push(placed);
-    }
-    if(words.length===specs.length){
-      const minTop=Math.min(...words.map(w=>w.top));
-      const maxBottom=Math.max(...words.map(w=>w.top+w.height));
-      const minLeft=Math.min(...words.map(w=>w.left));
-      const maxRight=Math.max(...words.map(w=>w.left+w.width));
-      const shift=Math.round((width-(maxRight-minLeft))/2)-minLeft;
-      return {width,height:maxBottom-minTop+2*pad,words:words.map(w=>({...w,left:w.left+shift,top:w.top-minTop+pad}))};
-    }
+export type CloudData={width:number;height:number;words:{id:string;name:string;count:number;x:number;y:number;size:number;angle:number}[]};
+export function cloudFont(count:number,peak:number,width:number){
+ const max=Math.min(49,Math.max(29,width*.067)),min=width<400?14:16;
+ return Math.round(min+(max-min)*Math.pow(Math.max(0,count)/Math.max(1,peak),2.1));
+}
+function stableRandom(){let s=2027;return()=>{s=(Math.imul(1664525,s)+1013904223)>>>0;return s/4294967296}}
+// d3-cloud performs pixel-mask collision detection, rather than packing rectangular labels.
+export function createWordCloud(topics:TopicTotal[],width:number,font:string):CloudData|null{
+ if(!topics.length||width<180)return null;
+ const ordered=topics.slice().sort((a,b)=>b.count-a.count||a.id.localeCompare(b.id));
+ const peak=ordered[0].count;
+ const canvas=document.createElement("canvas").getContext("2d");if(!canvas)return null;
+ const sizes=ordered.map((t,i)=>{
+  let size=cloudFont(t.count,peak,width);
+  canvas.font=`650 ${size}px ${font}`;
+  while(size>11&&canvas.measureText(t.name).width>width-30){size--;canvas.font=`650 ${size}px ${font}`;}
+  const angle=i>1&&ordered.length>=6&&(i%3===2||i%5===4)&&canvas.measureText(t.name).width<width*.46?(i%2?90:-90):0;
+  return {topic:t,size,angle};
+ });
+ let height=Math.max(130,Math.round(width*.40),ordered.length*16);
+ for(let attempt=0;attempt<4;attempt++,height=Math.ceil(height*1.28)){
+  const layout=new CloudLayout().size([width-16,height]).overflow(false).random(stableRandom());
+  const placed:PlacedSprite<TopicTotal,never>[]=[];
+  for(const [i,s] of sizes.entries()){
+   const angles=s.angle?[s.angle,0]:[0];let word:PlacedSprite<TopicTotal,never>|null=null;
+   for(const angle of angles){const sprite=layout.getSprite(s.topic.name,{size:s.size,font,weight:650,padding:3,rotate:angle,datum:s.topic});if(sprite){word=layout.place(sprite,i===0?{x:0,y:0}:undefined);if(word)break;}}
+   if(!word)break;placed.push(word);
   }
-  // Long or numerous labels still remain accessible, even if the compact pack cannot fit.
-  let y=pad;
-  const words:CloudWord[]=specs.map(s=>{const r={id:s.id,name:s.name,count:s.count,font:s.font,left:Math.round((width-s.horizontalWidth)/2),top:y,width:s.horizontalWidth,height:s.horizontalHeight,horizontalWidth:s.horizontalWidth,horizontalHeight:s.horizontalHeight,vertical:false,wrapped:s.wrapped};y+=s.horizontalHeight;return r});
-  return {width,height:y+pad,words};
+  const bounds=layout.bounds();
+  if(bounds&&placed.length===ordered.length){
+   const [min,max]=bounds;
+   const xShift=(width-(max.x-min.x))/2-min.x,yShift=10-min.y;
+   return {width,height:max.y-min.y+20,words:placed.map(w=>({...w.datum,x:w.x+xShift,y:w.y+yShift,size:w.size,angle:w.rotate}))};
+  }
+ }
+ return null;
 }

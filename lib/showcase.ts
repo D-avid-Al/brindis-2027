@@ -21,6 +21,7 @@ export function showcaseRequest(action?: Record<string, unknown>, mockTotals:Top
   const wishes=read();
   const own=wishes.find(w=>w.id===action?.id);
   const body=typeof action?.body==="string"?action.body.trim().replace(/\s+/g," "):"";
+  if((action?.op==="add"||action?.op==="edit")&&wishes.some(w=>w.id!==own?.id&&w.body.toLocaleLowerCase("es")===body.toLocaleLowerCase("es")))return Response.json({error:"Ya tenés ese deseo guardado."},{status:409});
   if(action?.op==="add" && body.length>=3 && body.length<=240){
     const wish:Example={id:crypto.randomUUID(),body,preference:null,sharedTopic:null};
     if(action.share===true)wish.sharedTopic=shareableTopic(wish);
