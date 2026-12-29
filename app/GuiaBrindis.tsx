@@ -6,18 +6,18 @@ import { guideLayout } from "../lib/guia";
 const steps = [
   {
     target: "editor",
-    title: "Escribí un deseo",
-    body: "«Quiero soltarme al hablar inglés». Al guardar tu deseo, solo vos ves la frase.",
+    title: "Escribí tu deseo",
+    body: "Escribí qué te gustaría lograr en 2027. Al guardar y sumar, se clasifica automáticamente y aparece en la nube. Puede tardar unos minutos.",
   },
   {
     target: "mural",
-    title: "Encontrá afinidades",
-    body: "Los deseos similares se agrupan automáticamente. Si dejás habilitado el aporte al mural, se cuenta solo el tema, nunca tu frase ni tu nombre.",
+    title: "El mural del equipo",
+    body: "Acá aparecen los deseos agrupados por tema, sin nombres. Los temas más elegidos se ven más grandes.",
   },
   {
     target: "wishes",
-    title: "Vos decidís",
-    body: "Con o sin coincidencia, tu deseo queda en Mis deseos. Ahí podés editarlo, borrarlo o compartir solo el tema.",
+    title: "Tu biblioteca de deseos",
+    body: "Acá quedan todos tus deseos. Podés editarlos o eliminarlos cuando quieras.",
   },
 ] as const;
 
