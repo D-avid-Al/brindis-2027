@@ -41,8 +41,8 @@ export function ConnectionCard({topic,name,existing,compact=false}:{topic:string
   return <section className={"topic-connect"+(compact?" topic-connect-compact":"")} aria-label={"Conexión: "+name}>
     <div className="topic-connect-heading" data-guide={!compact?"group-heading":undefined}><UsersRound aria-hidden/><h2>{compact?name:"Conectá con otras personas"}</h2>{group&&<span>{group.count} {group.count===1?"persona":"personas"}</span>}</div>
     {!compact&&(!group||group.active)&&<button type="button" className="topic-connect-secondary" onClick={()=>setGuideOpen(true)}>Ver guía del grupo</button>}
-    {!group?<><p>Al sumarte, compartís tu correo con los integrantes y con la cuenta personal del organizador para invitarte a Google Chat.</p>
-      <button className="topic-connect-primary" data-guide={!compact?"group-join":undefined} disabled={busy} onClick={()=>void act({op:"connect",topic,accept:true,scope:"personal-organizer"},"Te sumaste al grupo.")}>Unirme al grupo <MessageCircle aria-hidden/></button>
+    {!group?<><p>Al sumarte, tu interés cuenta una vez en el mural y compartís tu correo con los integrantes y la cuenta personal del organizador para Google Chat.</p>
+      <button className="topic-connect-primary" data-guide={!compact?"group-join":undefined} disabled={busy} onClick={()=>void act({op:"connect",topic,accept:true,scope:"personal-organizer-and-mural"},"Te sumaste al grupo y al mural.")}>Unirme al grupo <MessageCircle aria-hidden/></button>
     </>:<>
       {!group.active?<p>Este tema está en pausa.</p>:group.chatUrl?
         <div className="topic-connect-links" data-guide={!compact?"group-ready":undefined}>{group.simulation?<button className="topic-connect-primary" disabled>Ir al chat del grupo (demo)</button>:<a className="topic-connect-primary" href={group.chatUrl} target="_blank" rel="noopener noreferrer">Ir al chat del grupo <ExternalLink aria-hidden/></a>}</div>:
@@ -52,6 +52,7 @@ export function ConnectionCard({topic,name,existing,compact=false}:{topic:string
           {group.simulation&&group.count>=1&&<button type="button" className="topic-connect-secondary" disabled={busy} onClick={()=>void act({op:"linkChat",topic,url:"https://chat.google.com/room/DEMO2027SPACE"},"Espacio de ejemplo listo.")}>Simular chat listo</button>}
         </div>}
       {group.active&&!group.personalOrganizerAccepted&&!group.simulation&&<div className="topic-connect-consent"><p>El organizador usa una cuenta personal. Autorizá compartir tu correo con esa cuenta para recibir la invitación.</p><button type="button" className="topic-connect-primary" disabled={busy} onClick={()=>void act({op:"connect",topic,accept:true,scope:"personal-organizer"},"Invitación habilitada.")}>Autorizar invitación</button></div>}
+      {group.active&&!group.muralInterestAccepted&&!data.wishes.some(w=>w.sharedTopic===topic)&&<div className="topic-connect-consent"><p>Sumá también tu interés a este tema del mural.</p><button type="button" className="topic-connect-primary" disabled={busy} onClick={()=>void act({op:"connect",topic,accept:true,scope:"personal-organizer-and-mural"},"Sumaste tu interés al mural.")}>Sumar al mural</button></div>}
       {group.active&&!group.chatUrl&&group.canEditLink&&<details className="topic-connect-people">
         <summary data-guide={!compact?"group-manual":undefined}>Crear chat manualmente</summary>
         <p>Creá un espacio en Google Chat, agregá a los integrantes y pegá su enlace.</p>

@@ -373,3 +373,25 @@ test("Organizador personal: solo invita a quienes autorizaron la cuenta personal
   assert.equal((await a.connections())[0].chatUrl,"https://chat.google.com/room/AAAConsumer");
  }finally{globalThis.fetch=original}
 });
+
+test("Unirse cuenta como un deseo del tema, sin duplicar y salir retira solo ese aporte",async()=>{
+ const {db}=world();
+ const a=service(db,{uid:"one",email:"one@example.com",facilitator:false});
+ const b=service(db,{uid:"two",email:"two@example.com",facilitator:false});
+ const c=service(db,{uid:"three",email:"three@example.com",facilitator:false});
+ await a.mutate({op:"add",body:"Aprender TypeScript",share:true});
+ const join={op:"connect",topic:"typescript",accept:true,scope:"personal-organizer-and-mural"};
+ const count=async()=>(await a.snapshot()).totals.find(x=>x.id==="typescript")?.count??0;
+ assert.equal(await count(),1);
+ await a.mutate(join);assert.equal(await count(),1);
+ await b.mutate(join);assert.equal(await count(),2);
+ await b.mutate(join);assert.equal(await count(),2);
+ await c.mutate({...join,scope:"personal-organizer"});assert.equal(await count(),2);
+ await c.mutate(join);assert.equal(await count(),3);
+ await b.mutate({op:"disconnect",topic:"typescript"});assert.equal(await count(),2);
+ await a.mutate({op:"disconnect",topic:"typescript"});assert.equal(await count(),2);
+ const wish=(await a.snapshot()).wishes[0];await a.mutate({op:"delete",id:wish.id});assert.equal(await count(),1);
+ await b.mutate(join);assert.equal(await count(),2);
+ await b.mutate({op:"retract",topic:"typescript"});assert.equal(await count(),1);
+ assert.equal((await b.connections())[0].muralInterestAccepted,false);
+});

@@ -29,3 +29,11 @@ test("La demo también impide deseos duplicados",async()=>{
  assert.equal(showcaseRequest({op:"add",body:"Practicar guitarra"}).status,200);
  assert.equal(showcaseRequest({op:"add",body:"  practicar  guitarra"}).status,409);
 });
+
+test("Sumarse a un tema de ejemplo incrementa su tamaño una sola vez",async()=>{
+ const fixture=[{id:"ai-demo-agents",name:"Agentes de IA",count:9}];
+ const join={op:"connect",topic:"ai-demo-agents",accept:true,scope:"personal-organizer-and-mural"};
+ for(let i=0;i<2;i++){const data=await showcaseRequest(join,fixture).json() as {state:State};assert.equal(data.state.totals.find(t=>t.id==="ai-demo-agents")?.count,10)}
+ const gone=await showcaseRequest({op:"disconnect",topic:"ai-demo-agents"},fixture).json() as {state:State};
+ assert.equal(gone.state.totals.find(t=>t.id==="ai-demo-agents")?.count,9);
+});

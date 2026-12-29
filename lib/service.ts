@@ -36,8 +36,8 @@ export function service(db:D1Database, actor: Actor, {previewExamples=false,allo
  const member=async(c:string)=>first<{alias:string}>("SELECT alias FROM members WHERE circle=? AND uid=?",c,uid);
  const paused=async(...keys:string[])=>!!await first("SELECT subject FROM settings WHERE paused=1 AND subject IN ("+keys.map(()=>"?").join(",")+")",...keys);
  async function connections(){
-  const rows=await all<{topic:string,cohort:number,email:string,own:number,name:string|null,paused:number|null,url:string|null,editLink:number,personalConsent:number}>(
-   `SELECT mine.topic,mine.cohort,peer.email,peer.uid=? AS own,mine.consent_version>=2 AS personalConsent,a.name,s.paused,l.url,
+  const rows=await all<{topic:string,cohort:number,email:string,own:number,name:string|null,paused:number|null,url:string|null,editLink:number,personalConsent:number,muralConsent:number}>(
+   `SELECT mine.topic,mine.cohort,peer.email,peer.uid=? AS own,mine.consent_version>=2 AS personalConsent,mine.consent_version>=3 AS muralConsent,a.name,s.paused,l.url,
      CASE WHEN l.linked_by LIKE 'managed:%' THEN 0 WHEN l.linked_by=? OR NOT EXISTS(SELECT 1 FROM topic_connections member WHERE member.topic=mine.topic AND member.uid=l.linked_by AND member.consent_version>=1) THEN 1 ELSE 0 END AS editLink
      FROM topic_connections mine JOIN topic_connections peer ON peer.topic=mine.topic AND peer.consent_version>=1
      LEFT JOIN ai_topics a ON a.id=mine.topic LEFT JOIN settings s ON s.subject='t:'||mine.topic
@@ -49,7 +49,7 @@ export function service(db:D1Database, actor: Actor, {previewExamples=false,allo
    if(!group){
     const name=labelFor(row.topic,row.name?[{id:row.topic,name:row.name}]:[]);
     const active=!!name&&!row.paused;
-    group={topic:row.topic,name:name??"Tema del mural",cohort:1,count:0,emails:[],active,chatUrl:active?chatSpaceUrl(row.url):null,canEditLink:active&&!!row.editLink,personalOrganizerAccepted:!!row.personalConsent};
+    group={topic:row.topic,name:name??"Tema del mural",cohort:1,count:0,emails:[],active,chatUrl:active?chatSpaceUrl(row.url):null,canEditLink:active&&!!row.editLink,personalOrganizerAccepted:!!row.personalConsent,muralInterestAccepted:!!row.muralConsent};
     groups.push(group)
    }
    group.count++;
@@ -65,7 +65,7 @@ export function service(db:D1Database, actor: Actor, {previewExamples=false,allo
    all<Stat>("WITH totals AS (SELECT circle,COUNT(*) AS total,SUM(done) AS done,SUM(CASE WHEN done=0 AND due<? THEN 1 ELSE 0 END) AS late,SUM(CASE WHEN done=0 AND volunteer IS NULL THEN 1 ELSE 0 END) AS free FROM steps GROUP BY circle) SELECT m.circle AS id,COUNT(*) AS n,coalesce(t.total,0) AS total,coalesce(t.done,0) AS done,coalesce(t.late,0) AS late,coalesce(t.free,0) AS free FROM members m LEFT JOIN totals t ON t.circle=m.circle GROUP BY m.circle",buenosAiresDay()),
    all<{circle:string,alias:string}>("SELECT circle,alias FROM members WHERE uid=?",uid),
    all<{topic:string,participants:number}>(
-    "SELECT shared_topic AS topic,COUNT(DISTINCT uid) AS participants FROM wishes WHERE shared_topic IS NOT NULL GROUP BY shared_topic"),
+    "SELECT topic,COUNT(*) AS participants FROM (SELECT shared_topic AS topic,uid FROM wishes WHERE shared_topic IS NOT NULL UNION SELECT topic,uid FROM topic_connections WHERE consent_version>=3) GROUP BY topic"),
    all<{id:string,name:string,why:string}>("SELECT id,name,why FROM ai_topics"),
    connections()
   ]);
@@ -178,15 +178,15 @@ export function service(db:D1Database, actor: Actor, {previewExamples=false,allo
     return null
    }
    const email=connectionEmail(actor.email);
-   if(!email||b.accept!==true||(b.scope!=="all-topic"&&b.scope!=="personal-organizer"))reject("Confirmá que querés compartir tu correo con el grupo del tema.",400);
-   const consent=b.scope==="personal-organizer"?2:1;
+   if(!email||b.accept!==true||(b.scope!=="all-topic"&&b.scope!=="personal-organizer"&&b.scope!=="personal-organizer-and-mural"))reject("Confirmá que querés compartir tu correo con el grupo del tema.",400);
+   const consent=b.scope==="personal-organizer-and-mural"?3:b.scope==="personal-organizer"?2:1;
    const ai=await first<{id:string,name:string}>("SELECT id,name FROM ai_topics WHERE id=?",topic);
    if(!labelFor(topic,ai?[ai]:[]))reject("Este tema no está disponible.",404);
    // Old six-person consent never expands automatically. Rejoining explicitly upgrades it.
    const result=await run(`INSERT INTO topic_connections(topic,uid,email,cohort,joined_at,consent_version)
-    SELECT ?,?,?,1,?,? WHERE EXISTS(SELECT 1 FROM wishes WHERE shared_topic=?)
+    SELECT ?,?,?,1,?,? WHERE (EXISTS(SELECT 1 FROM wishes WHERE shared_topic=?) OR EXISTS(SELECT 1 FROM topic_connections WHERE topic=? AND consent_version>=1))
       AND NOT EXISTS(SELECT 1 FROM settings WHERE subject=? AND paused=1)
-    ON CONFLICT(topic,uid) DO UPDATE SET email=excluded.email,cohort=1,consent_version=MAX(topic_connections.consent_version,excluded.consent_version)`,topic,uid,email,now,consent,topic,"t:"+topic);
+    ON CONFLICT(topic,uid) DO UPDATE SET email=excluded.email,cohort=1,consent_version=MAX(topic_connections.consent_version,excluded.consent_version)`,topic,uid,email,now,consent,topic,topic,"t:"+topic);
    if(!result.meta.changes)reject("El tema ya no está disponible.",409);
    return null
   }
@@ -228,7 +228,7 @@ export function service(db:D1Database, actor: Actor, {previewExamples=false,allo
   if(op==="retract"){
    // Withdraw every duplicate for this actor, including temporarily hidden topics.
    const topic=field(b.topic,80);
-   await run("UPDATE wishes SET shared_topic=NULL,ai_opt_in=0 WHERE uid=? AND shared_topic=?",uid,topic);
+   await db.batch([prep("UPDATE wishes SET shared_topic=NULL,ai_opt_in=0 WHERE uid=? AND shared_topic=?",uid,topic),prep("UPDATE topic_connections SET consent_version=2 WHERE uid=? AND topic=? AND consent_version>=3",uid,topic)]);
    return null
   }
   if(op==="setTopic"){

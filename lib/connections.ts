@@ -9,6 +9,7 @@ export type ConnectionView = {
   chatUrl?:string|null;
   canEditLink?:boolean;
   personalOrganizerAccepted?:boolean;
+  muralInterestAccepted?:boolean;
 };
 
 export function connectionEmail(input: unknown): string | null {

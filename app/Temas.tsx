@@ -168,7 +168,7 @@ export function Recommendation({
   const topic = data.topics.find((t) => t.id === topicId && !t.paused);
   const label = labelFor(topic?.id ?? null,data.topics);
   const count = data.totals.find((t) => t.id === topicId)?.count || 0;
-  const mine = topicId && data.wishes.some((w) => w.sharedTopic === topicId);
+  const mine = topicId && (data.wishes.some((w) => w.sharedTopic === topicId)||data.connections?.some(g=>g.topic===topicId&&g.muralInterestAccepted));
   const others = Math.max(0, count - (mine ? 1 : 0));
   const eligible = wish?.safe || !wish;
   const personal = topic?.id.startsWith("private-");
