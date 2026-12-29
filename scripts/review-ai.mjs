@@ -23,9 +23,8 @@ if(process.argv[2]==='queue'){
   const pending=query('SELECT id,body FROM wishes WHERE '+eligible+' ORDER BY created LIMIT 40')[0].results;
   const safe=pending.filter(x=>validId(x.id)&&typeof x.body==='string'&&!privateOnly(x.body));
   const excluded=pending.filter(x=>!safe.includes(x));
-  // Do not display excluded or potentially sensitive phrases to the reviewer.
-  for(const x of excluded)if(validId(x.id)) query(`UPDATE wishes SET ai_opt_in=0,ai_reviewed_at=${Date.now()} WHERE id=${quote(x.id)} AND ${eligible}`);
-  console.log(JSON.stringify({topics:[...catalog,...listTopics()],pending:safe},null,2));
+  // Queue inspection is read-only. Never publish or alter excluded wishes.
+  console.log(JSON.stringify({topics:[...catalog,...listTopics()],pending:safe,excludedCount:excluded.length},null,2));
 }else if(process.argv[2]==='apply'){
   const decisions=JSON.parse(readFileSync(0,'utf8'));
   if(!Array.isArray(decisions)||decisions.length>40)throw new Error('Invalid review batch');
