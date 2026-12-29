@@ -1191,3 +1191,8 @@ dialog .actions,
     gap: 0 6px;
   }
 }
+.topic-connect-pending { display:flex; align-items:flex-start; gap:10px; padding:12px 0 0; }
+.topic-connect-pending > svg { flex:none; width:19px; height:19px; margin-top:2px; color:var(--accent,#cdf495); }
+.topic-connect-pending strong { display:block; font-size:.95rem; font-weight:650; }
+.topic-connect-pending p { margin:5px 0 0; }
+.topic-connect-pending > .topic-connect-secondary { margin-left:auto; }
