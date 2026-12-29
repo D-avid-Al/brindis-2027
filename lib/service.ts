@@ -1,3 +1,5 @@
+import {createHash} from "node:crypto";
+import type {WishReviewer} from "./workers-ai.ts";
 import {labelFor,shareableTopic,visibleTotals} from "./temas.ts";
 import {partition} from "./partition.ts";
 import {catalog,demos,privateOnly,fold} from "./afinidad.ts";
@@ -19,7 +21,7 @@ function field(v:unknown,max=160,min=1,shared=false){
 }
 const sid=()=>crypto.randomUUID();
 const defined=(id:string)=>catalog.find(x=>x.id===id);
-export function service(db:D1Database, actor: Actor, {previewExamples=false,allowAutomaticChat=false}:{previewExamples?:boolean;allowAutomaticChat?:boolean} = {}) {
+export function service(db:D1Database, actor: Actor, {previewExamples=false,allowAutomaticChat=false,reviewWish}:{previewExamples?:boolean;allowAutomaticChat?:boolean;reviewWish?:WishReviewer} = {}) {
  const {uid,facilitator}=actor;
  if(!uid)reject("Iniciá sesión para ver tu lista.",401);
  const prep=(q:string,...a:unknown[])=>db.prepare(q).bind(...a);
@@ -97,6 +99,28 @@ export function service(db:D1Database, actor: Actor, {previewExamples=false,allo
    all<{id:string,body:string,alias:string,mine:number,created:number}>("SELECT n.id,n.body,m.alias,n.uid=? AS mine,n.created FROM notes n JOIN members m ON n.circle=m.circle AND n.uid=m.uid WHERE n.circle=? ORDER BY n.created DESC,n.rowid DESC LIMIT 50",uid,id)
   ]);
   return {id,members,steps,notes:notes.reverse()}
+ }
+ // An opted-in wish is saved before inference; failed calls stay queued for the periodic reviewer.
+ async function reviewNewWish(id:string, body:string, now:number){
+  if(!reviewWish)return;
+  try{
+   const from=now-86400000;
+   const quota=await first<{personal:number,total:number}>("SELECT COUNT(CASE WHEN uid=? THEN 1 END) AS personal,COUNT(*) AS total FROM wishes WHERE ai_opt_in=1 AND created>=?",uid,from);
+   if(!quota||quota.personal>20||quota.total>150)return;
+   const extra=await all<{id:string,name:string,why:string}>("SELECT id,name,why FROM ai_topics ORDER BY name LIMIT 160");
+   const topics=[...catalog,...extra];
+   const decision=await reviewWish(body,topics);
+   let topic="topicId" in decision?decision.topicId:null;
+   const eligible="id=? AND uid=? AND body=? AND ai_opt_in=1 AND ai_reviewed_at IS NULL AND preference IS NULL";
+   if("name" in decision){
+    const name=decision.name;
+    if(!/^[\p{L}][\p{L}\p{N} +/\-]{1,44}$/u.test(name)||privateOnly(name))return;
+    const existing=topics.find(t=>fold(t.name)===fold(name));
+    topic=existing?.id??"ai-"+createHash("sha256").update(fold(name)).digest("hex").slice(0,16);
+    if(!existing)await run("INSERT OR IGNORE INTO ai_topics(id,name,why) SELECT ?,?,? WHERE EXISTS (SELECT 1 FROM wishes WHERE "+eligible+")",topic,name,"aprender o avanzar en este tema",id,uid,body);
+   }else if(topic!==null&&!topics.some(t=>t.id===topic))return;
+   await run("UPDATE wishes SET ai_topic=?,shared_topic=CASE WHEN ? IS NOT NULL AND NOT EXISTS(SELECT 1 FROM settings WHERE subject=? AND paused=1) THEN ? ELSE NULL END,ai_reviewed_at=? WHERE "+eligible,topic,topic,topic?"t:"+topic:null,topic,Date.now(),id,uid,body);
+  }catch{/* Keep the saved wish intact and eligible for a later review. */}
  }
  async function mutate(b:Json):Promise<string|null>{
   const op=b.op; const now=Date.now();
@@ -176,8 +200,10 @@ export function service(db:D1Database, actor: Actor, {previewExamples=false,allo
     // The server derives the curated label; never accept a shared topic from the client.
     const topic=b.share===true?shareableTopic({body,preference:null}):null;
     const aiOptIn=b.share===true&&b.aiReview===true&&!privateOnly(body)?1:0;
-    const inserted=await run("INSERT INTO wishes(id,uid,body,created,shared_topic,ai_opt_in) SELECT ?,?,?,?,CASE WHEN ? IS NOT NULL AND NOT EXISTS(SELECT 1 FROM settings WHERE subject=? AND paused=1) THEN ? ELSE NULL END,? WHERE NOT EXISTS(SELECT 1 FROM wishes WHERE uid=? AND body=? COLLATE NOCASE)",sid(),uid,body,now,topic,topic?"t:"+topic:null,topic,aiOptIn,uid,body);
+    const wishId=sid();
+    const inserted=await run("INSERT INTO wishes(id,uid,body,created,shared_topic,ai_opt_in) SELECT ?,?,?,?,CASE WHEN ? IS NOT NULL AND NOT EXISTS(SELECT 1 FROM settings WHERE subject=? AND paused=1) THEN ? ELSE NULL END,? WHERE NOT EXISTS(SELECT 1 FROM wishes WHERE uid=? AND body=? COLLATE NOCASE)",wishId,uid,body,now,topic,topic?"t:"+topic:null,topic,aiOptIn,uid,body);
     if(!inserted.meta.changes)reject("Ya tenés ese deseo guardado.",409);
+    if(aiOptIn)await reviewNewWish(wishId,body,now);
    }
    return null
   }

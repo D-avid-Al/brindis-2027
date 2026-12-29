@@ -222,3 +222,36 @@ test("La creación automática guarda un único enlace, no abre un espacio por c
   assert.equal(calls,2);
  }finally{globalThis.fetch=original}
 });
+test("IA generativa al guardar suma el tema y conserva deseo privado si falla",async()=>{
+ const {db,sqlite,b}=world();
+ let calls=0;
+ const a=service(db,{uid:"new-user",facilitator:false},{reviewWish:async(body)=>{
+  calls++;
+  if(body.includes("fotografía"))return {topicId:"photo"};
+  if(body.includes("relojes"))return {name:"Relojería"};
+  throw Error("simulated outage");
+ }});
+ await a.mutate({op:"add",body:"Practicar fotografía de retratos",share:true,aiReview:true});
+ assert.equal((await a.snapshot()).wishes[0].aiPending,false);
+ assert.equal((await b.snapshot()).totals.find(t=>t.id==="photo")?.count,1);
+ await a.mutate({op:"add",body:"Restaurar relojes mecánicos",share:true,aiReview:true});
+ const known=(await b.snapshot()).totals.find(t=>t.name==="Relojería");
+ assert.ok(known && known.count===1);
+ assert.ok(!JSON.stringify(await b.snapshot()).includes("Restaurar relojes mecánicos"));
+ await a.mutate({op:"add",body:"Aprender a tejer",share:true,aiReview:true});
+ assert.ok((await a.snapshot()).wishes.some(w=>w.body==="Aprender a tejer"&&w.aiPending));
+ await a.mutate({op:"add",body:"Solo para mí",share:false,aiReview:true});
+ await a.mutate({op:"add",body:"Mi diagnóstico",share:true,aiReview:true});
+ assert.equal(calls,3);
+ assert.equal(sqlite.prepare("SELECT COUNT(*) AS n FROM wishes WHERE uid=?").get("new-user")?.n,5);
+});
+test("IA al guardar no sobreescribe una revocación durante la inferencia",async()=>{
+ const {db,sqlite}=world();
+ const a=service(db,{uid:"new-user",facilitator:false},{reviewWish:async()=>{
+  sqlite.prepare("UPDATE wishes SET ai_opt_in=0 WHERE uid=?").run("new-user");
+  return {name:"Relojería"};
+ }});
+ await a.mutate({op:"add",body:"Arreglar relojes",share:true,aiReview:true});
+ assert.equal((await a.snapshot()).wishes[0].sharedTopic,null);
+ assert.equal(sqlite.prepare("SELECT COUNT(*) AS n FROM ai_topics").get()?.n,0);
+});
