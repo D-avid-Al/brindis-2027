@@ -59,7 +59,7 @@ export function FirebaseSignIn({ options, onSignedIn, customMail=false }: { cust
       else {
         const url = new URL("/", location.origin);
         url.searchParams.set("brindis-login", "1");
-        if(customMail && location.origin==="https://brindis-2027-five.vercel.app") {
+        if(customMail && ["https://brindis-2027-five.vercel.app","https://telus2027.vercel.app"].includes(location.origin)) {
           const response=await fetch("/api/login-link",{method:"POST",headers:{"content-type":"application/json","x-brindis":"1"},body:JSON.stringify({email:address})});
           if(!response.ok)throw new Error("Mail unavailable");
         } else await sendSignInLinkToEmail(firebaseAuth(options), address, { url: url.href, handleCodeInApp: true });

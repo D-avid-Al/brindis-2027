@@ -17,6 +17,7 @@ export function ConnectionCard({topic,name,existing,compact=false}:{topic:string
   const [manual,setManual]=useState(false);
   const [issue,setIssue]=useState("");
   const contacts=group?connectionContacts(group):[];
+  const autoAvailable=!!chatConfig||!!group?.simulation;
   async function autoCreate(){
     if(creating||!group||group.chatUrl)return;
     if(group.simulation){
@@ -54,9 +55,9 @@ export function ConnectionCard({topic,name,existing,compact=false}:{topic:string
           {compact&&group.canEditLink&&<button className="topic-connect-secondary" onClick={()=>{setUrl(group.chatUrl??"");setEditing(true)}}>Cambiar enlace</button>}
         </div>:
         <><p>Creá el chat del tema e invitá a los integrantes.</p>
-          {!editing&&<><button className="topic-connect-primary" type="button" disabled={busy||creating} onClick={()=>void autoCreate()}>{creating?"Creando…":"Crear grupo en Google Chat"} <MessageCircle aria-hidden/></button><button className="topic-connect-secondary" type="button" onClick={()=>setManual(!manual)} aria-expanded={manual}>Ya tengo un espacio</button></>}
+          {!editing&&autoAvailable&&<><button className="topic-connect-primary" type="button" disabled={busy||creating} onClick={()=>void autoCreate()}>{creating?"Creando…":"Crear grupo en Google Chat"} <MessageCircle aria-hidden/></button><button className="topic-connect-secondary" type="button" onClick={()=>setManual(!manual)} aria-expanded={manual}>Ya tengo un espacio</button></>}
           {issue&&<p role="status">{issue}</p>}
-          {(editing||manual)&&<>
+          {(editing||manual||!autoAvailable)&&<>
           <a className="topic-connect-primary" href={googleChatUrl} target="_blank" rel="noopener noreferrer" onClick={()=>void copy(contacts.join(", "))}>Abrir Google Chat <ExternalLink aria-hidden/></a>
           <form className="topic-connect-link-form" onSubmit={async e=>{e.preventDefault();if(await act({op:"linkChat",topic,url},"Enlace del chat guardado.")){setEditing(false);setUrl("")}}}>
             <label htmlFor={"chat-link-"+topic}>Enlace del espacio</label>

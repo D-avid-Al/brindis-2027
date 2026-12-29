@@ -182,7 +182,7 @@ function Top({ replay, cover, logOut }: { replay: () => void; cover: () => void;
   );
 }
 
-export default function Brindis({ tester = false, showcase = false, aiEnabled=false, customMail=false, mockTotals, signIn }: { tester?: boolean; showcase?:boolean; aiEnabled?:boolean; customMail?:boolean; mockTotals?:TopicTotal[]; signIn: BrindisAuth }) {
+export default function Brindis({ tester = false, showcase = false, aiEnabled=false, customMail=false, chatAutoPublic=false, mockTotals, signIn }: { tester?: boolean; showcase?:boolean; aiEnabled?:boolean; customMail?:boolean; chatAutoPublic?:boolean; mockTotals?:TopicTotal[]; signIn: BrindisAuth }) {
   const firebase = !showcase && signIn.mode === "firebase" ? signIn.options : null;
   const sessionVersion = useRef(0);
   const [stage, stageTo] = useState<Stage>("cover");
@@ -548,7 +548,7 @@ export default function Brindis({ tester = false, showcase = false, aiEnabled=fa
         data,
         room,
         busy,
-        chatConfig:firebase??undefined,
+        chatConfig:(data.facilitator||chatAutoPublic)?firebase??undefined:undefined,
         act: (b: Record<string, unknown>, n?: string) => request(b, undefined, n),
         go,
         show,

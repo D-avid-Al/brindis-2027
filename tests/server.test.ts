@@ -202,8 +202,8 @@ test("Grupo único por tema, enlace protegido y consentimiento actualizado",asyn
 
 test("La creación automática guarda un único enlace, no abre un espacio por cada integrante",async()=>{
  const {db}=world();
- const user=service(db,{uid:"auto-user",email:"owner@example.com",facilitator:false});
- const peer=service(db,{uid:"auto-peer",email:"peer@example.com",facilitator:false});
+ const user=service(db,{uid:"auto-user",email:"owner@example.com",facilitator:false},{allowAutomaticChat:true});
+ const peer=service(db,{uid:"auto-peer",email:"peer@example.com",facilitator:false},{allowAutomaticChat:true});
  await user.mutate({op:"add",body:"Aprender TypeScript",share:true});
  const join={op:"connect",topic:"typescript",accept:true,scope:"all-topic"};
  await user.mutate(join);await peer.mutate(join);

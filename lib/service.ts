@@ -19,7 +19,7 @@ function field(v:unknown,max=160,min=1,shared=false){
 }
 const sid=()=>crypto.randomUUID();
 const defined=(id:string)=>catalog.find(x=>x.id===id);
-export function service(db:D1Database, actor: Actor, {previewExamples=false}:{previewExamples?:boolean} = {}) {
+export function service(db:D1Database, actor: Actor, {previewExamples=false,allowAutomaticChat=false}:{previewExamples?:boolean;allowAutomaticChat?:boolean} = {}) {
  const {uid,facilitator}=actor;
  if(!uid)reject("Iniciá sesión para ver tu lista.",401);
  const prep=(q:string,...a:unknown[])=>db.prepare(q).bind(...a);
@@ -102,6 +102,7 @@ export function service(db:D1Database, actor: Actor, {previewExamples=false}:{pr
   const op=b.op; const now=Date.now();
   const id=typeof b.id==="string"?b.id:"";
   if(op==="createGoogleChat"){
+   if(!allowAutomaticChat&&!facilitator)reject("La creación automática todavía está en prueba.",403);
    const topic=field(b.topic,80),email=connectionEmail(actor.email);
    if(!email||typeof b.accessToken!=="string")reject("Autorizá Google Chat.",400);
    const group=(await connections()).find(g=>g.topic===topic&&g.active);

@@ -6,7 +6,7 @@ function send(status:number){return Response.json({ok:status===200},{status,head
 export async function POST(req:Request) {
   const config=customMailConfig(process.env);
   if(!config)return send(503);
-  if(req.headers.get("origin")!==new URL(CONTINUE_URL).origin || req.headers.get("x-brindis")!=="1" || req.headers.get("sec-fetch-site")==="cross-site" || !req.headers.get("content-type")?.startsWith("application/json"))return send(403);
+  if(![new URL(CONTINUE_URL).origin,"https://telus2027.vercel.app"].includes(req.headers.get("origin")??"") || req.headers.get("x-brindis")!=="1" || req.headers.get("sec-fetch-site")==="cross-site" || !req.headers.get("content-type")?.startsWith("application/json"))return send(403);
   try {
     if(Number(req.headers.get("content-length"))>1024)return send(413);
     const reader=req.body?.getReader();
