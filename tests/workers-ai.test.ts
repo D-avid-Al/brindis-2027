@@ -23,3 +23,11 @@ test("AI output must be known or a neutral generic label; private text never lea
   const reviewer=createWorkersAiReviewer("a".repeat(32),"test-token",async()=>{throw Error("must not call provider")});
   assert.deepEqual(await reviewer("Mi correo es yo@example.org",catalog),{topicId:null});
 });
+
+test("Las competencias de equipo no se fuerzan a un tema técnico",async()=>{
+ assert.deepEqual(validatedDecision({topicId:"frontend",name:null},"Comunicacion efectiva",catalog),{topicId:"communication"});
+ assert.deepEqual(validatedDecision({topicId:"frontend",name:null},"Mejorar el trabajo en equipo",catalog),{topicId:"collaboration"});
+ assert.deepEqual(validatedDecision({topicId:"frontend",name:null},"Aprender liderazgo",catalog),{topicId:"leadership"});
+ assert.throws(()=>validatedDecision({topicId:"frontend",name:null},"Quiero desarrollar mi pensamiento estratégico",catalog),/evidence/);
+ assert.deepEqual(validatedDecision({topicId:"frontend",name:null},"Aprender React",catalog),{topicId:"frontend"});
+});

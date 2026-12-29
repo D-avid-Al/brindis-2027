@@ -171,9 +171,21 @@ export const topics: readonly TopicRule[] = [
     /\b(novela\w*|cuentos?|relatos?|libros?|poemas?|poesia|creativa|ficcion|cronicas?)\b/,
     /\b(mails?|emails?|correos?|informes?|reportes?|documentacion|codigo|tests?)\b/,
   ],
+  ["communication", "Comunicación efectiva", "comunicar ideas con claridad y escuchar activamente", /\b(comunicacion(?: efectiva| clara| asertiva)?|comunicar (?:mis|nuestras|mejor las) ideas|comunicarme mejor|escucha activa|expresarme con claridad)\b/, undefined, /\b(ingles|english|portugues|oratoria|hablar en publico)\b/],
+  ["collaboration", "Trabajo en equipo", "mejorar la colaboración entre compañeros", /\b(trabajo en equipo|trabajar en equipo|colaboracion|colaborar mejor|colaboramos|trabajar juntos|colaborar con (?:mis|otros) companeros)\b/, undefined, /\b(codigo abierto|open source)\b/],
+  ["knowledge", "Compartir conocimiento", "compartir conocimientos y aprendizajes con el equipo", /\b(compartir conocimientos?|compartir aprendizajes|intercambiar conocimientos?|compartir lo que se|knowledge sharing)\b/, undefined, /\b(mentoria|mentorizar|mentoring)\b/],
+  ["continuous", "Aprendizaje continuo", "desarrollar habilidades y aprender de manera sostenida", /\b(aprendizaje continuo|cultura de aprendizaje|seguir aprendiendo|nuevas habilidades tecnicas|desarrollar habilidades tecnicas|aprender constantemente)\b/, undefined, /\b(ingles|english|portugues)\b/],
+  ["career", "Crecimiento profesional", "avanzar en el desarrollo profesional", /\b(crecimiento profesional|crecer profesionalmente|desarrollo profesional|nuevos desafios profesionales|avanzar en mi carrera)\b/, undefined, /\b(mentoria|mentorizar|mentoring|liderazgo)\b/],
+  ["leadership", "Liderazgo", "desarrollar habilidades de liderazgo y acompañamiento", /\b(liderazgo|liderar (?:un|el|mi|al) equipo|ser (?:un )?mejor lider)\b/],
+  ["feedback", "Feedback constructivo", "dar y recibir devoluciones para crecer", /\b(feedback|retroalimentacion|devoluciones constructivas)\b/],
+  ["innovation", "Innovación", "explorar soluciones y formas de innovar", /\b(innovacion|innovar|proponer nuevas ideas|experimentar con nuevas ideas)\b/],
+  ["wellbeing", "Equilibrio personal y laboral", "buscar un equilibrio sostenible entre trabajo y vida personal", /\b(equilibrio entre (?:el )?trabajo|equilibrio personal y laboral|equilibrio laboral|vida personal y laboral|work life balance)\b/],
+  ["planning", "Organización y objetivos", "organizar tiempos y objetivos a lo largo del año", /\b(organizacion personal|gestion del tiempo|planificacion de objetivos|organizar mejor nuestros objetivos|organizar mejor mi tiempo)\b/],
+  ["problem-solving", "Resolución de problemas", "aprender a resolver problemas en equipo", /\b(resolucion de problemas|resolver problemas|pensamiento critico)\b/],
+  ["connection", "Vínculos de equipo", "conocer mejor a los compañeros", /\b(fortalecer nuestros vinculos|conocer mejor a mis companeros|companerismo|conocernos mejor)\b/],
   ["typescript", "JavaScript y TypeScript", "aprender y practicar JavaScript y TypeScript", /\b(typescript|javascript|java script|ecmascript|js)\b/],
   ["frontend", "Desarrollo frontend", "crear mejores interfaces web", /\b(frontend|front end|react|vue|angular|svelte|html|css|desarrollo web)\b/],
-  ["backend", "Desarrollo backend", "construir servicios y APIs", /\b(backend|back end|nodejs|node js|api rest|apis rest|servidores web)\b/],
+  ["backend", "Desarrollo backend", "construir servicios y APIs", /\b(backend|back end|nodejs|node js|api rest|apis rest|desarrollar apis|crear apis|construir apis|servidores web)\b/],
   ["devops", "DevOps", "automatizar despliegues y aprender infraestructura", /\b(devops|docker|kubernetes|contenedores|ci cd|pipelines de despliegue)\b/],
   ["design", "Diseño de producto", "mejorar experiencias digitales", /\b(diseno ux|diseno ui|ux ui|user experience|figma|diseno de producto)\b/],
   ["testing", "Pruebas de software", "mejorar la calidad del código con pruebas", /\b(pruebas unitarias|testing|unit tests?|tests? unitarios|automatizar pruebas)\b/],
@@ -182,7 +194,7 @@ export const topics: readonly TopicRule[] = [
   ["mentorship", "Mentoría", "compartir conocimientos y aprender con otras personas", /\b(mentoria|mentoring|mentorizar|ser mentor)\b/],
   ["certification", "Certificaciones técnicas", "preparar certificaciones y compartir métodos de estudio", /\b(certificacion tecnica|certificaciones tecnicas|certificacion profesional)\b/],
   ["opensource", "Código abierto", "colaborar en proyectos de código abierto", /\b(open source|codigo abierto)\b/],
-  ["ai", "Inteligencia artificial", "experimentar y aprender sobre inteligencia artificial", /\b(inteligencia artificial|machine learning|aprendizaje automatico|modelos de ia)\b/],
+  ["ai", "Inteligencia artificial", "experimentar y aprender sobre inteligencia artificial", /\b(inteligencia artificial|machine learning|aprendizaje automatico|modelos de ia|agentes de ia)\b/],
   ["python", "Programar en Python", "resolver proyectos pequeños en Python", /\bpython\b/],
   [
     "excel",
@@ -268,6 +280,12 @@ export function classify(s: string): string | null {
     return null;
   }
   return id;
+}
+
+export function topicEvidence(id:string,wish:string):boolean {
+  const text=fold(wish);
+  const rule=topics.find(t=>t[0]===id);
+  return !!rule&&rule[3].test(text)&&(!rule[4]||rule[4].test(text))&&(!rule[5]||!rule[5].test(text));
 }
 
 export const demos = [
