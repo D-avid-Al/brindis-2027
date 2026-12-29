@@ -133,7 +133,7 @@ export const topics: readonly TopicRule[] = [
     "oratory",
     "Hablar en público",
     "animarse a presentar ideas frente a otras personas",
-    /\b(oratoria|hablar en publico|hablar frente a|exponer en publico|exponer frente|dar charlas|miedo escenico|presentar ante|presentar frente|pitchear)\b/,
+    /\b(oratoria|hablar en publico|hablar frente a|exponer en publico|exponer frente|dar (una )?charlas?|miedo escenico|presentar ante|presentar frente|pitchear)\b/,
   ],
   [
     "meditation",
@@ -171,6 +171,14 @@ export const topics: readonly TopicRule[] = [
     /\b(novela\w*|cuentos?|relatos?|libros?|poemas?|poesia|creativa|ficcion|cronicas?)\b/,
     /\b(mails?|emails?|correos?|informes?|reportes?|documentacion|codigo|tests?)\b/,
   ],
+  ["typescript", "TypeScript", "aprender y practicar TypeScript", /\btypescript\b/],
+  ["testing", "Pruebas de software", "mejorar la calidad del código con pruebas", /\b(pruebas unitarias|testing|unit tests?|tests? unitarios|automatizar pruebas)\b/],
+  ["cloud", "Computación en la nube", "aprender tecnologías cloud", /\b(aws|azure|gcp|google cloud|computacion en la nube|cloud computing)\b/],
+  ["security", "Ciberseguridad", "aprender buenas prácticas de seguridad", /\b(ciberseguridad|cybersecurity|seguridad informatica)\b/],
+  ["mentorship", "Mentoría", "compartir conocimientos y aprender con otras personas", /\b(mentoria|mentoring|mentorizar|ser mentor)\b/],
+  ["certification", "Certificaciones técnicas", "preparar certificaciones y compartir métodos de estudio", /\b(certificacion tecnica|certificaciones tecnicas|certificacion profesional)\b/],
+  ["opensource", "Código abierto", "colaborar en proyectos de código abierto", /\b(open source|codigo abierto)\b/],
+  ["ai", "Inteligencia artificial", "experimentar y aprender sobre inteligencia artificial", /\b(inteligencia artificial|machine learning|aprendizaje automatico|modelos de ia)\b/],
   ["python", "Programar en Python", "resolver proyectos pequeños en Python", /\bpython\b/],
   [
     "excel",

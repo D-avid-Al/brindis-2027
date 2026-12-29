@@ -61,8 +61,8 @@ function PortadaVideo() {
   );
 }
 
-type Stage = "cover" | "tutorial" | "app";
-const tutorialKey = "brindis:tutorial:temas-v1";
+type Stage = "cover" | "app";
+const tutorialKey = "brindis:tutorial:temas-v2";
 function seen() {
   try {
     return localStorage.getItem(tutorialKey) === "done";
@@ -117,13 +117,12 @@ function Top({ replay, cover, logOut }: { replay: () => void; cover: () => void;
     <header className="night-head">
       <button
         className="signature"
-        aria-label="Brindis, volver a la portada"
+        aria-label="2027 TELUS Digital, volver a la portada"
         onClick={cover}
         disabled={busy}
       >
-        <Brillo /> Brindis
+        <Brillo /> <span>2027 <i>·</i> TELUS Digital</span>
       </button>
-      <span className="st-brand">TELUS Digital</span>
       <div className="pocket" ref={box}>
         <button
           type="button"
@@ -136,8 +135,8 @@ function Top({ replay, cover, logOut }: { replay: () => void; cover: () => void;
           <CircleHelp aria-hidden />
           <span>Guía</span>
         </button>
-        <button className="mybook" disabled={busy} onClick={() => go("list")}>
-          <BookOpen aria-hidden /> Mis deseos
+        <button className="mybook" data-guide="wishes" title="Mis deseos" disabled={busy} onClick={() => go("list")}>
+          <BookOpen aria-hidden /> <span>Mis deseos</span>
           {data.wishes.length > 0 && <span className="book-count">{data.wishes.length}</span>}
         </button>
         <button
@@ -173,7 +172,7 @@ function Top({ replay, cover, logOut }: { replay: () => void; cover: () => void;
             </button>
             {logOut && <button type="button" disabled={busy} onClick={logOut}>Cerrar sesión</button>}
             <small>
-              Prototipo privado de Brindis · No es un lanzamiento oficial de TELUS Digital.
+              Prototipo privado · No es un lanzamiento oficial de TELUS Digital.
             </small>
           </div>
         )}
@@ -186,6 +185,7 @@ export default function Brindis({ tester = false, signIn }: { tester?: boolean; 
   const firebase = signIn.mode === "firebase" ? signIn.options : null;
   const sessionVersion = useRef(0);
   const [stage, stageTo] = useState<Stage>("cover");
+  const [guideOpen, setGuideOpen] = useState(false);
   const [leavingCover, setLeavingCover] = useState(false);
   const [fadingPyro, setFadingPyro] = useState(false);
   const [result, resultTo] = useState("");
@@ -218,6 +218,7 @@ export default function Brindis({ tester = false, signIn }: { tester?: boolean; 
   }
   function switchTo(area: Screen, id?: string, write = true) {
     stageTo("app");
+    if (area !== "home") setGuideOpen(false);
     screenTo(area);
     resultTo("");
     warn("");
@@ -343,6 +344,7 @@ export default function Brindis({ tester = false, signIn }: { tester?: boolean; 
     setFadingPyro(false);
     history.pushState(null, "", location.pathname + location.search);
     stageTo("cover");
+    setGuideOpen(false);
     set(undefined);
     open(null);
     warn("");
@@ -352,11 +354,7 @@ export default function Brindis({ tester = false, signIn }: { tester?: boolean; 
 
   function enterImmediate() {
     setLeavingCover(false);
-    if (!guided.current && !seen()) {
-      stageTo("tutorial");
-      focusStage();
-      return;
-    }
+    if (!guided.current && !seen()) setGuideOpen(true);
     stageTo("app");
     screenTo("home");
     resultTo("");
@@ -392,12 +390,11 @@ export default function Brindis({ tester = false, signIn }: { tester?: boolean; 
     try {
       localStorage.setItem(tutorialKey, "done");
     } catch {}
-    setLeavingCover(false);
-    stageTo("app");
-    screenTo("home");
-    resultTo("");
-    if (location.hash !== "#deseos") history.pushState(null, "", "#deseos");
-    focusStage();
+    setGuideOpen(false);
+  }
+
+  function replayGuide() {
+    setGuideOpen(true);
   }
 
   function loadPage() {
@@ -414,10 +411,12 @@ export default function Brindis({ tester = false, signIn }: { tester?: boolean; 
       set(undefined);
       open(null);
       stageTo("cover");
+      setGuideOpen(false);
       focusStage();
       return;
     }
     stageTo("app");
+    if (h === "#deseos" && !guided.current && !seen()) setGuideOpen(true);
     if (firebase && new URL(location.href).searchParams.get("brindis-login") === "1") {
       set(undefined);
       open(null);
@@ -541,7 +540,7 @@ export default function Brindis({ tester = false, signIn }: { tester?: boolean; 
             <h1>Tu lista es privada</h1>
           </>
         )}
-        <p>{error}</p>
+        <p>{unavailableRoom && !auth ? "Este círculo no está disponible para tu cuenta." : error}</p>
         {auth && firebase ? (
           <Suspense fallback={<p role="status">Cargando opciones de acceso.</p>}>
             <FirebaseSignIn options={firebase} onSignedIn={loadPage} />
@@ -552,9 +551,9 @@ export default function Brindis({ tester = false, signIn }: { tester?: boolean; 
           </a>
         ) : (
           <button disabled={busy} onClick={retry}>
-            <RefreshCw aria-hidden />{" "}
+            {unavailableRoom ? <ArrowLeft aria-hidden /> : <RefreshCw aria-hidden />}{" "}
             {unavailableRoom
-              ? "Volver a mis deseos"
+              ? "Volver a escribir"
               : data
                 ? "Actualizar vista"
                 : "Volver a intentar"}
@@ -584,27 +583,20 @@ export default function Brindis({ tester = false, signIn }: { tester?: boolean; 
           </div>
           {stage === "cover" ? (
             <Portada enter={enter} leaving={leavingCover} tester={tester} />
-          ) : stage === "tutorial" ? (
-            <Guia finish={finish} />
           ) : data ? (
             <div className="writer">
               <Top
-                replay={() => {
-                  stageTo("tutorial");
-                  focusStage();
-                }}
+                replay={replayGuide}
                 cover={cover}
                 logOut={firebase ? () => void logOut() : undefined}
               />
               <Deseo
+                guiding={guideOpen}
                 value={value}
                 type={type}
                 result={result}
                 tester={tester}
-                replay={() => {
-                  stageTo("tutorial");
-                  focusStage();
-                }}
+                replay={replayGuide}
                 select={(id) => {
                   warn("");
                   resultTo(id);
@@ -634,7 +626,7 @@ export default function Brindis({ tester = false, signIn }: { tester?: boolean; 
                 <ArrowLeft /> Volver a escribir
               </button>
               <span>
-                <Brillo /> Brindis 2027
+                <Brillo /> 2027 · TELUS Digital
               </span>
               <button onClick={() => show({ kind: "help" })} aria-label="Privacidad y afinidad">
                 <CircleHelp />
@@ -671,6 +663,7 @@ export default function Brindis({ tester = false, signIn }: { tester?: boolean; 
         <Context.Provider value={ctx}>
           {scene}
           {modal && <Dialogs d={modal} error={error} />}
+          {guideOpen && stage === "app" && screen === "home" && !modal && <Guia finish={finish} />}
         </Context.Provider>
       ) : (
         scene

@@ -265,3 +265,8 @@ test("Sin identidad no se puede leer la lista ni facilitar", () => {
     (err: unknown) => err instanceof Refused && err.status === 401,
   );
 });
+
+test("La prominencia distingue temas grandes sin truncar los recuentos", () => {
+  assert.ok(prominence(20, 200) < prominence(200, 200));
+  assert.equal(prominence(200, 200),1);
+});

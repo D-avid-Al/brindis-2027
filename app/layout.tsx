@@ -4,9 +4,11 @@ import "./portada-fuentes.css";
 import "./noche.css";
 import "./temas.css";
 import "./acciones.css";
+import "./recorrido.css";
+import "./wrapped.css";
 
 export const metadata: Metadata = {
-  title: "Brindis · Deseos 2027",
+  title: "2027 · TELUS Digital",
   description: "Guardá un deseo para 2027 y encontrá con quién dar el primer paso en TELUS Digital.",
   icons: { icon: "/favicon.svg" },
 };

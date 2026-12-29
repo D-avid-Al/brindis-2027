@@ -137,3 +137,20 @@ test("Sinónimos rioplatenses emergentes sí se agrupan con dos conceptos en com
   assert.ok(wishes[0].topic?.startsWith("private-"));
   assert.equal(wishes[0].topic, wishes[1].topic);
 });
+
+test("Sugerencias técnicas y nuevas afinidades respetan la privacidad y la ambigüedad", () => {
+  const topics = [
+    ["Aprender TypeScript","typescript"],
+    ["Escribir mejores pruebas unitarias","testing"],
+    ["Aprender computación en la nube","cloud"],
+    ["Contribuir a un proyecto open source","opensource"],
+    ["Obtener una certificación técnica","certification"],
+    ["Compartir una mentoría","mentorship"],
+    ["Aprender sobre inteligencia artificial","ai"],
+    ["Dar una charla","oratory"],
+  ];
+  for(const [text, id] of topics) assert.equal(classify(text),id,text);
+  assert.equal(classify("Dar una charla o correr 5 km"),null);
+  assert.equal(classify("Aprender TypeScript y Python"),null);
+  assert.equal(classify("Aprender TypeScript con a@b.com"),null);
+});

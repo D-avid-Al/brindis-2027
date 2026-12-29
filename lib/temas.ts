@@ -49,6 +49,6 @@ export function visibleTotals(
 }
 
 // A fixed, bounded scale keeps a single contribution legible next to a large group.
-export function prominence(n: number) {
-  return Math.min(1, Math.log2(Math.max(1, n)) / 4);
+export function prominence(n: number, max = 16) {
+  return Math.min(1, Math.log2(Math.max(1, n)) / Math.log2(Math.max(16, max)));
 }

@@ -1,15 +1,25 @@
 "use client";
-import { useState, type CSSProperties } from "react";
+import { useRef, useState, type CSSProperties } from "react";
 import {
   ArrowLeft,
   ArrowUpRight,
   Bike,
   BookOpen,
   Camera,
+  Code2,
+  ShieldCheck,
+  GraduationCap,
+  GitMerge,
+  Cloud,
+  Cpu,
+  RotateCw,
   Check,
   ChefHat,
   ChevronDown,
+  ChevronRight,
+  Lightbulb,
   Footprints,
+  FlaskConical,
   Globe2,
   Guitar,
   Languages,
@@ -27,7 +37,7 @@ import {
   UsersRound,
   Waves,
 } from "lucide-react";
-import { labelFor, prominence, type TopicTotal } from "../lib/temas";
+import { labelFor, prominence } from "../lib/temas";
 import { useBrindis, Count, type Wish } from "./shared";
 import type { CircleView } from "../lib/service";
 
@@ -72,6 +82,7 @@ const icons: Record<string, typeof Sprout> = {
   sing: Music2,
   plants: Leaf,
   excel: Globe2,
+  python: Code2, typescript: Code2, testing: ShieldCheck, cloud: Cloud, security: ShieldCheck, mentorship: UsersRound, certification: GraduationCap, opensource: GitMerge, ai: Cpu,
 };
 const colors: Record<string, string> = {
   run: "#ffcf8e",
@@ -107,12 +118,14 @@ export function SharedControl({ w, compact = false }: { w: Wish; compact?: boole
   if (!key || !name) return null;
   const counted = data.wishes.some((item) => item.sharedTopic === key);
   const duplicate = counted && !w.sharedTopic;
+  const shortLabel = counted ? "Retirar del mural" : "Sumar al mural";
   return (
     <div className={"st-permission" + (compact ? " st-compact" : "")}>
       <button
         type="button"
         disabled={busy}
         className={counted ? "is-counted" : ""}
+        aria-label={compact ? shortLabel + " · " + name : undefined}
         onClick={() =>
           void act(
             counted
@@ -125,7 +138,7 @@ export function SharedControl({ w, compact = false }: { w: Wish; compact?: boole
         }
       >
         {counted ? <Check aria-hidden /> : <Plus aria-hidden />}
-        {counted ? "Retirar «" + name + "» del mural" : "Sumar «" + name + "» al mural"}
+        {compact ? shortLabel : counted ? "Retirar «" + name + "» del mural" : "Sumar «" + name + "» al mural"}
       </button>
       {!compact && (
         <small>
@@ -133,7 +146,7 @@ export function SharedControl({ w, compact = false }: { w: Wish; compact?: boole
             ? "Ya aportaste este tema con otro deseo. Contás una sola vez."
             : counted
               ? "Contás una sola vez por tema."
-              : "Solo se suma el tema, sin tu nombre ni tu frase."}
+              : "Se comparte solo el tema, sin tu nombre ni tu frase."}
         </small>
       )}
     </div>
@@ -163,23 +176,24 @@ export function Recommendation({
   const others = Math.max(0, count - (mine ? 1 : 0));
   const eligible = wish?.safe || !wish;
   const personal = topic?.id.startsWith("private-");
-  const matchTitle = circle?.title || label || (personal ? "Ideas afines" : "Solo para vos");
+  const matchTitle = circle?.title || label || (personal ? "Ideas afines" : "Tema compartido");
+  const savedOnly = wish && !topic;
   const create = () => show({ kind: "create", topic: label && topic ? topic.id : "new" });
   return (
     <section
       className="st-result st-in"
       aria-label={wish ? "Tu deseo guardado" : "Tema compartido"}
     >
-      {topic ? <Orb id={topic.id} /> : <Brillo className="st-single" />}
-      <p className="st-kicker">
-        {wish ? (
-          <>
-            <Check aria-hidden /> Guardado en privado
-          </>
-        ) : (
-          "Tema compartido"
-        )}
-      </p>
+      {!wish && topic && <Orb id={topic.id} />}
+      {savedOnly ? (
+        <h1>Guardado en privado</h1>
+      ) : (
+        <p className="st-kicker">
+          {wish
+            ? <><Check aria-hidden /> Guardado en privado</>
+            : <>Tema compartido{circle?.demo && " · Ejemplo ficticio"}</>}
+        </p>
+      )}
       {wish && (
         <div className="st-own">
           <p>“{wish.body}”</p>
@@ -205,11 +219,11 @@ export function Recommendation({
           </button>
         </div>
       )}
-      {circle?.demo && <span className="fiction-tag">Ejemplo ficticio</span>}
-      <h1>{matchTitle}</h1>
+      {wish && circle?.demo && <span className="fiction-tag">Círculo de ejemplo</span>}
+      {!savedOnly && <h1>{matchTitle}</h1>}
       <p className="st-reason">
         {circle && topic
-          ? "La idea del círculo es " + topic.why + "."
+          ? "La propuesta es " + topic.why + "."
           : !eligible
             ? "Para cuidar tu privacidad, no sugerimos un tema. Evitá incluir contactos o datos sensibles."
             : personal
@@ -217,8 +231,8 @@ export function Recommendation({
               : wish?.manual && !topic
                 ? "Elegiste guardar este deseo sin tema."
                 : !topic || !label
-                  ? "Por ahora no hay una coincidencia clara. Podés volver a verlo en Mis deseos."
-                  : "Todavía no hay un círculo para este tema. Podés proponer el primero."}
+                  ? "Todavía no hay una coincidencia clara. Tu deseo queda en Mis deseos."
+                  : "Este tema todavía no tiene un círculo. Podés crear el primero."}
       </p>
       {circle && circle.count > 0 && (
         <p className="st-members">
@@ -231,7 +245,9 @@ export function Recommendation({
           <UsersRound aria-hidden />
           {others > 0 ? (
             <>
-              {others === 1 ? "Otra persona eligió" : others + " personas más eligieron"} «{label}».
+              {others === 1
+                ? (mine ? "Otra persona eligió" : "Una persona eligió")
+                : others + (mine ? " personas más eligieron" : " personas eligieron")} «{label}».
             </>
           ) : (
             "Tu aporte es el primero para este tema."
@@ -260,7 +276,7 @@ export function Recommendation({
             "Seguir por mi cuenta"
           ) : (
             <>
-              <ArrowLeft aria-hidden /> Volver al mural
+              <ArrowLeft aria-hidden /> {wish ? "Volver a escribir" : "Volver al mural"}
             </>
           )}
         </button>
@@ -280,152 +296,136 @@ export function Recommendation({
   );
 }
 
-function SkyMap({ items, pick }: { items: TopicTotal[]; pick: (id: string) => void }) {
-  const { busy } = useBrindis();
-  const head = items.slice(0, 5);
-  const order = [[0], [0, 1], [1, 0, 2], [2, 0, 1, 3], [3, 1, 0, 2, 4]][head.length - 1];
-  const dots = order.map((rank, i) => [((i + 0.5) * 100) / head.length, [41, 68, 27, 63, 38][i]]);
-  return (
-    <div className="st-map" data-size={head.length}>
-      <svg
-        className="st-trace"
-        viewBox="0 0 100 100"
-        preserveAspectRatio="none"
-        fill="none"
-        aria-hidden
-      >
-        <polyline
-          points={dots.map((pt) => pt.join(",")).join(" ")}
-          stroke="currentColor"
-          strokeWidth="1"
-          vectorEffect="non-scaling-stroke"
-          strokeDasharray="3 5"
-        />
-      </svg>
-      <ul style={{ "--size": head.length } as CSSProperties}>
-        {order.map((rank, i) => {
-          const t = head[rank];
-          return (
-            <li
-              key={t.id}
-              style={
-                {
-                  "--weight": prominence(t.count),
-                  "--rise": dots[i][1] + "%",
-                  "--delay": i * 55 + "ms",
-                } as CSSProperties
-              }
-              data-rank={rank}
-            >
-              <button type="button" disabled={busy} onClick={() => pick(t.id)}>
-                <Orb id={t.id} />
-                <strong>{t.name}</strong>
-                <span className="st-count">
-                  <Count n={t.count} word="persona" />
-                </span>
-              </button>
-            </li>
-          );
-        })}
-      </ul>
-    </div>
-  );
-}
+const previewSize = 5;
 
 export function Mural({
+  hidden,
   choose,
   preview = false,
 }: {
-  choose: (key: string) => void;
+  hidden: boolean;
+  choose: (id: string) => void;
   preview?: boolean;
 }) {
-  const {
-    data: { totals },
-    busy,
-    refresh,
-  } = useBrindis();
-  const [all, toggle] = useState(false);
+  const { data: { totals }, busy, refresh } = useBrindis();
+  const [expanded, setExpanded] = useState(false);
+  const firstExtra = useRef<HTMLButtonElement>(null);
+  const empty = totals.length === 0;
+  const peak = totals[0]?.count ?? 0;
   return (
-    <section
-      className={"st-main st-in" + (all ? " st-show-all" : "")}
-      aria-label="Temas compartidos"
-    >
-      {preview && totals.length > 0 && (
-        <p className="st-preview">Prueba local con datos ficticios</p>
-      )}
-      <h1>
-        {totals.length > 0 ? <>Lo que queremos <em>para 2027</em></> : <>¿Qué deseás <em>para 2027?</em></>}
-      </h1>
-      {totals.length > 0 ? (
-        <>
-          <div className="st-explain">
-            <span>Cada persona cuenta una vez por tema.</span>
-            <button
-              onClick={refresh}
-              disabled={busy}
-              aria-label="Actualizar los temas"
-              title="Actualizar los temas"
-            >
-              <RefreshCw aria-hidden />
-            </button>
-          </div>
-          <SkyMap items={totals} pick={choose} />
-          {totals.length > 5 && (
-            <>
-              <button
-                className="st-more"
-                aria-expanded={all}
-                aria-controls="st-rest"
-                onClick={() => toggle(!all)}
-              >
-                {all ? "Ver menos" : "Ver los " + totals.length + " temas"}{" "}
-                <ChevronDown aria-hidden />
-              </button>
-              <ul className="st-rest" id="st-rest" hidden={!all}>
-                {totals.slice(5).map((t) => (
-                  <li key={t.id}>
-                    <button disabled={busy} onClick={() => choose(t.id)}>
-                      {t.name}
-                      <span>
-                        <Count n={t.count} word="persona" />
-                      </span>
-                    </button>
-                  </li>
-                ))}
-              </ul>
-            </>
-          )}
-        </>
-      ) : (
-        <div className="st-empty st-empty-intro">
-          <p>Empezá con algo que te gustaría cumplir este año. Vos elegís qué compartir.</p>
+    <section className="mural" hidden={hidden} aria-labelledby="mural-heading">
+      <div className="mural-head" data-guide="mural">
+        <div>
+          <h2 id="mural-heading">Mural del equipo</h2>
+          {empty && <p>Acá van los temas que el equipo decida compartir.</p>}
+          {!empty && preview && <p className="mural-test">Prueba local con datos ficticios</p>}
         </div>
+        <button
+          type="button"
+          onClick={refresh}
+          disabled={busy}
+          aria-label="Actualizar temas"
+          title="Actualizar temas"
+        >
+          <RefreshCw aria-hidden />
+        </button>
+      </div>
+      {!empty && (
+        <ul className="mural-topics" id="mural-topics">
+          {totals.map(({ id, name, count }, index) => {
+            const Icon = icons[id] || Sparkle;
+            const scale = { "--weight": prominence(count, peak) } as CSSProperties;
+            return (
+              <li key={id} style={scale} hidden={!expanded && index >= previewSize}>
+                <button
+                  type="button"
+                  ref={index === previewSize ? firstExtra : undefined}
+                  disabled={busy}
+                  onClick={() => choose(id)}
+                >
+                  <span className="topic-icon" aria-hidden>
+                    {id === "run" ? <Zapatilla /> : <Icon />}
+                  </span>
+                  <strong>{name}</strong>
+                  <span className="topic-count"><Count n={count} word="persona" /></span>
+                  <ChevronRight aria-hidden />
+                </button>
+              </li>
+            );
+          })}
+        </ul>
+      )}
+      {totals.length > previewSize && (
+        <button
+          className="mural-more"
+          type="button"
+          aria-expanded={expanded}
+          aria-controls="mural-topics"
+          disabled={busy}
+          onClick={(event) => {
+            const toggle = event.currentTarget;
+            setExpanded(!expanded);
+            requestAnimationFrame(() => (expanded ? toggle : firstExtra.current)?.focus());
+          }}
+        >
+          {expanded ? "Ver menos" : "Ver los " + totals.length + " temas"}
+          <ChevronDown aria-hidden />
+        </button>
       )}
     </section>
   );
 }
 
-export function EmptyMuralActions({ idea }: { idea: (s: string) => void }) {
-  const { busy, refresh } = useBrindis();
+const inspiration = [
+  ["Aprender TypeScript", "Hablar inglés con confianza", "Escribir mejores pruebas unitarias"],
+  ["Aprender computación en la nube", "Contribuir a un proyecto open source", "Obtener una certificación técnica"],
+  ["Compartir una mentoría", "Aprender sobre inteligencia artificial", "Programar en Python"],
+  ["Correr 5 km", "Armar una huerta", "Dar una charla"],
+];
+
+export function WishIdeas({ choose, examples }: {
+  choose: (s: string) => void;
+  examples?: () => void;
+}) {
+  const { busy } = useBrindis();
+  const [open, setOpen] = useState(false);
+  const [group, setGroup] = useState(0);
   return (
-    <div className="st-empty-actions">
-      <div className="st-inspiration" aria-label="Ideas para inspirarte">
-        <span>Ideas para empezar</span>
-        <div className="st-inspiration-list">
-          {([{ label: "Correr 5 km", Icon: Footprints }, { label: "Hablar inglés con confianza", Icon: MessageCircle }, { label: "Armar una huerta", Icon: Sprout }] as const).map(({label, Icon}) => (
-            <button key={label} type="button" onClick={() => idea(label)} disabled={busy}>
-              <Icon aria-hidden />{label}<Plus className="st-idea-plus" aria-hidden />
+    <>
+      <button
+        type="button"
+        className="ideas-toggle"
+        aria-controls="ideas"
+        aria-expanded={open}
+        disabled={busy}
+        onClick={() => setOpen(!open)}
+      >
+        <Lightbulb aria-hidden />
+        {open ? "Ocultar ideas" : "Dame ideas"}
+      </button>
+      <div className="composer-ideas" id="ideas" hidden={!open} role="group" aria-label="Ideas para inspirarte">
+        <div aria-live="polite" aria-atomic="true">
+          {inspiration[group].map((idea) => (
+            <button type="button" key={idea} disabled={busy} onClick={() => choose(idea)}>
+              <Plus aria-hidden /> {idea}
             </button>
           ))}
         </div>
-      </div>
-      <div className="st-mural-status">
-        <div className="st-mural-status-copy">
-          <UsersRound aria-hidden />
-          <div><strong>Mural del equipo</strong><span>Todavía no hay temas compartidos.</span></div>
+        <div className="ideas-choices">
+          {examples && (
+            <button type="button" onClick={examples} aria-label="Probar con ejemplos ficticios">
+              <FlaskConical aria-hidden /> Ejemplos ficticios
+            </button>
+          )}
+          <button
+            className="ideas-next"
+            type="button"
+            onClick={() => setGroup((group + 1) % inspiration.length)}
+          >
+            <RotateCw aria-hidden /> Otras ideas
+          </button>
         </div>
-        <button type="button" onClick={refresh} disabled={busy} aria-label="Actualizar temas" title="Actualizar temas"><RefreshCw aria-hidden /></button>
       </div>
-    </div>
+    </>
   );
 }

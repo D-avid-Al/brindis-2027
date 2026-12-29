@@ -36,3 +36,7 @@ La portada horizontal usa el primer fotograma del video mientras carga o si fall
 3. Probar con dos sesiones independientes y una de facilitación. Verificar que el mural solo cuente aportes voluntarios, que el grupo vea únicamente los alias y las contribuciones autorizadas, y que funcionen la salida y el borrado.
 4. Revisar la portada y el ingreso después de las 00:00 de Buenos Aires en un teléfono. El ensayo de medianoche y los círculos de ejemplo se prueban en desarrollo. El build de distribución debe ocultar los controles de prueba y conservar el acceso de quienes ya participaban en un ejemplo anterior.
 5. Slack se limita a un borrador que se puede copiar. No se envían mensajes, se crean canales ni se administran invitaciones desde Brindis.
+
+## Referencias del recap
+
+Las imágenes del recap son ilustrativas. Hitos públicos: [Expansión en Argentina y Asia-Pacífico](https://www.telusdigital.com/about/newsroom/telus-digital-expands-in-asia-and-argentina-to-meet-growing-demand-for-ai-and-cx-solutions), [alianza con Cresta](https://www.telusdigital.com/about/newsroom/telus-digital-partners-with-cresta-to-deliver-ai-agents-and-augment-human-agents-in-customer-experience), [reconocimiento en habilitación de IA](https://www.telusdigital.com/about/newsroom/telus-digital-named-leader-in-2026-nelsonhall-neat-evaluation-for-ai-enablement-services) y [premios](https://www.telusdigital.com/about/awards).

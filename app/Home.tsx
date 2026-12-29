@@ -1,39 +1,116 @@
 "use client";
 import {useState} from "react";
-import {Plus,LockKeyhole,Trash2,Pencil,UsersRound,Sparkles,Tag,CircleCheck,Search,SlidersHorizontal,RefreshCw,Pause,Play,Star,HeartHandshake} from "lucide-react";
+import {Plus,LockKeyhole,Trash2,Pencil,UsersRound,Tag,CircleCheck,Search,SlidersHorizontal,RefreshCw,Pause,Play,Star,HeartHandshake} from "lucide-react";
 import {Count,useBrindis,type Wish} from "./shared";
+import { labelFor } from "../lib/temas";
 import {SharedControl,Orb} from "./Temas";
 import type {CircleView} from "../lib/service";
-function WishItem({w}:{w:Wish}){
- const {show}=useBrindis();
- return <li className="wish-row">
- <div><p>{w.body}</p>
- {w.safe?<button className="link tiny" onClick={()=>show({kind:"tag",wish:w})}><Tag/>{w.topic?"Cambiar tema":w.manual?"Sin tema · Revisar":"Elegir tema"}</button>:<span className="private tiny"><LockKeyhole/>Sin sugerencias por privacidad</span>}</div>
- <div className="tools"><button className="icon" title="Editar deseo" aria-label={"Editar deseo "+w.body} onClick={()=>show({kind:"edit",wish:w})}><Pencil/></button><button className="icon" title="Eliminar deseo" aria-label={"Eliminar deseo "+w.body} onClick={()=>show({kind:"remove",wish:w})}><Trash2/></button></div>
- </li>
+function WishItem({ w }: { w: Wish }) {
+  const { show, busy } = useBrindis();
+  return (
+    <li className="entry">
+      <p>{w.body}</p>
+      {w.safe ? (
+        <button className="link entry-tag" disabled={busy} onClick={() => show({ kind: "tag", wish: w })}>
+          <Tag aria-hidden />{w.topic ? "Cambiar tema" : w.manual ? "Sin tema · Revisar" : "Elegir tema"}
+        </button>
+      ) : (
+        <span className="entry-tag"><LockKeyhole aria-hidden /> Sin sugerencias por privacidad</span>
+      )}
+      <div className="entry-tools">
+        <button
+          className="icon"
+          title="Editar deseo"
+          disabled={busy}
+          aria-label={"Editar deseo " + w.body}
+          onClick={() => show({ kind: "edit", wish: w })}
+        >
+          <Pencil aria-hidden />
+        </button>
+        <button
+          className="icon"
+          title="Eliminar deseo"
+          disabled={busy}
+          aria-label={"Eliminar deseo " + w.body}
+          onClick={() => show({ kind: "remove", wish: w })}
+        >
+          <Trash2 aria-hidden />
+        </button>
+      </div>
+    </li>
+  );
 }
-export function WishList(){
- const {data,show,go}=useBrindis();const {wishes,circles,topics}=data;
- const grouped=new Map<string,Wish[]>();for(const w of wishes){const key=w.topic||w.id;grouped.set(key,[...(grouped.get(key)||[]),w])}
- return <section id="lista" className="list-section">
- <div className="section-heading"><h1>Mis deseos <span className="bubble">{wishes.length}</span></h1><span className="tiny muted"><LockKeyhole/>Privada</span></div>
- {!!wishes.length&&<p className="st-summary">Al sumar un tema al mural, tu nombre y tu frase siguen privados.</p>}
- {!wishes.length&&<div className="blank"><div className="wish-icon"><Star/><Sparkles/></div><div><h3>Tu primer deseo va acá</h3><p>Cuando lo guardes, te vamos a mostrar si hay un círculo afín.</p></div></div>}
- {[...grouped.entries()].map(([key,items])=>{
- const topic=topics.find(t=>t.id===key);const matches=topic?circles.filter(c=>c.topic===topic.id&&(!c.disabled||c.alias)):[];
- const c=matches.find(g=>g.alias)||matches.find(g=>!g.demo)||matches[0];
- return <article className="wish-card panel" key={key}>
- {topic&&<div className="topic"><Orb id={topic.id}/><h3>{topic.name}</h3>{items.length>1&&<small><Count n={items.length} word="deseo"/></small>}</div>}
- <ul>{items.map(w=><WishItem w={w} key={w.id}/>)}</ul>
- <SharedControl w={items.find(w=>w.sharedTopic)??items[0]} compact/>
- {topic?<div className="reason">
- <div><Sparkles/><span>{c?<>La propuesta de <strong>{c.title}</strong>{c.demo?" (ejemplo ficticio)":""} es {topic.why}.</>:<>{topic.id.startsWith("private-")?"Estos deseos comparten una actividad y detalles concretos. Solo vos ves este tema.":"Una idea para este tema es "+topic.why+"."}</>}</span></div>
- {c?<button className="soft" onClick={()=>c.alias?go("room",c.id):show({kind:"join",c})}>{c.alias?"Abrir mi círculo":"Ver círculo"}</button>:<button className="soft" onClick={()=>show({kind:"create",topic:topic.id.startsWith("private-")?"new":topic.id})}><Plus/>Crear círculo</button>}
- </div>:<div className="unmatched">{items[0].safe?(items[0].manual?"Lo dejaste sin tema.":"Todavía no hay una afinidad clara. Podés dejarlo así."):"Si incluís datos sensibles, te recomendamos editarlos o borrar el deseo."}</div>}
- </article>
- })}
- </section>
+
+export function WishList() {
+  const { data, show, go, busy } = useBrindis();
+  const { wishes, circles, topics } = data;
+  const grouped = new Map<string, Wish[]>();
+  for (const wish of wishes) {
+    const key = wish.topic || wish.id;
+    grouped.set(key, [...(grouped.get(key) || []), wish]);
+  }
+  return (
+    <section id="lista" className="list-section notebook">
+      <header className="book-heading">
+        <h1>Mis deseos {wishes.length > 0 && <span>{wishes.length}</span>}</h1>
+        <span><LockKeyhole aria-hidden /> Solo vos</span>
+      </header>
+      {wishes.length === 0 ? (
+        <div className="book-empty">
+          <h2>Tu lista está vacía</h2>
+          <p>Guardá tu primer deseo para descubrir si hay un círculo afín.</p>
+          <button className="primary" disabled={busy} onClick={() => go("home")}>
+            <Plus aria-hidden /> Escribir un deseo
+          </button>
+        </div>
+      ) : (
+        <p className="book-note">Si sumás un tema al mural, tu nombre y tu frase siguen privados.</p>
+      )}
+      {[...grouped.entries()].map(([key, items]) => {
+        const topic = topics.find((t) => t.id === key);
+        const matches = topic
+          ? circles.filter((c) => c.topic === topic.id && (!c.disabled || c.alias))
+          : [];
+        const circle = matches.find((g) => g.alias) || matches.find((g) => !g.demo) || matches[0];
+        const privateGroup = topic?.id.startsWith("private-");
+        return (
+          <article className="book-topic" key={key}>
+            <header>
+              <h2>{topic ? labelFor(topic.id) || topic.name : "Sin tema"}</h2>
+              {items.length > 1 && <small><Count n={items.length} word="deseo" /></small>}
+              <SharedControl w={items.find(w => w.sharedTopic) ?? items[0]} compact />
+            </header>
+            <ul>{items.map((w) => <WishItem w={w} key={w.id} />)}</ul>
+            {topic ? (
+              <footer>
+                <p>
+                  {circle ? (
+                    <><strong>{circle.title}</strong>{circle.demo && " · Ejemplo ficticio"}<br />Un círculo para {topic.why}.</>
+                  ) : privateGroup ? "Estos deseos se parecen. Solo vos ves este tema."
+                    : "Podés armar un círculo para " + topic.why + "."}
+                </p>
+                {circle ? (
+                  <button className="soft" disabled={busy}
+                    onClick={() => circle.alias ? go("room", circle.id) : show({ kind: "join", c: circle })}>
+                    {circle.alias ? "Abrir mi círculo" : "Ver círculo"}
+                  </button>
+                ) : (
+                  <button className="soft" disabled={busy}
+                    onClick={() => show({ kind: "create", topic: privateGroup ? "new" : topic.id })}>
+                    <Plus aria-hidden /> Crear círculo
+                  </button>
+                )}
+              </footer>
+            ) : !items[0].safe && (
+              <p className="book-note">Si incluís datos sensibles, te recomendamos editarlos o borrar el deseo.</p>
+            )}
+          </article>
+        );
+      })}
+    </section>
+  );
 }
+
 function CircleCard({c,compact=false}:{c:CircleView,compact?:boolean}){
  const {data,show,go}=useBrindis();const topic=data.topics.find(t=>t.id===c.topic);
  return <article className={"circle-card"+(compact?" mini":" panel")}>

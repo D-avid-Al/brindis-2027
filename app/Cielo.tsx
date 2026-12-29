@@ -1,5 +1,5 @@
 "use client";
-import { useEffect, useRef, useState } from "react";
+import { useEffect, useRef, useState, useSyncExternalStore } from "react";
 import { ArrowLeft, ArrowRight, ArrowUp, Check, LockKeyhole, Sparkles, Stars, X } from "lucide-react";
 import { useReloj } from "./reloj";
 import { Cierre } from "./Cierre";
@@ -8,10 +8,6 @@ import { Cierre } from "./Cierre";
 function Year() {
   return (
     <div className="year-wrap">
-      <p className="eyebrow">
-        <span className="telus-dot" aria-hidden="true" />
-        Brindis · TELUS Digital
-      </p>
       <h1 className="year" aria-label="2027">
         <span className="year-num" aria-hidden="true">
           2027
@@ -38,6 +34,10 @@ function Year() {
   );
 }
 
+// A rendered button must not appear ready before its client handlers are attached.
+// Readiness is independent of the network and the trusted server clock.
+const subscribe = () => () => {};
+
 export function Portada({
   enter,
   leaving = false,
@@ -47,6 +47,7 @@ export function Portada({
   leaving?: boolean;
   tester?: boolean;
 }) {
+  const ready = useSyncExternalStore(subscribe, () => true, () => false);
   const {value: units, started, unavailable} = useReloj();
   const [scene,setScene]=useState<{mode:"test"|"live";early:boolean;id:number}|null>(null);
   const seq=useRef(0),exhibited=useRef(false),anticipated=useRef(false);
@@ -68,20 +69,21 @@ export function Portada({
       className={"opening" + (leaving ? " leaving" : "")}
       aria-label="Año Nuevo en Buenos Aires"
     >
+      <div className="cover-brand"><span className="telus-dot" aria-hidden="true"/>Buenos Aires <i>·</i> TELUS Digital</div>
       <Year />
       <div className="reloj-shell" role="timer" aria-live="off" aria-label="Cuenta regresiva al Año Nuevo de Buenos Aires">
        <div className="reloj">
         {labels.map((label,i)=><div className="reloj-unit" key={label}><strong>{units?String(units[i]).padStart(2,"0"):"––"}</strong><small>{label}</small></div>)}
        </div>
-       <p className="ciudad"><span className="pulse-dot" aria-hidden="true"/>{unavailable?"Reconectando con el reloj…":"Buenos Aires · Medianoche"}</p>
+       {unavailable && <p className="ciudad" role="status">Reconectando con el reloj…</p>}
       </div>
-      <button className="enter" onClick={enter} disabled={leaving}>
-        <span className="enter-label">Entrar</span>
+      <button className="enter" onClick={enter} disabled={!ready || leaving}>
+        <span className="enter-label">{ready ? "Entrar" : "Cargando…"}</span>
         <span className="enter-icon" aria-hidden="true">
           <ArrowRight />
         </span>
       </button>
-      {tester&&<button type="button" className="cierre-tester" onClick={()=>setScene({mode:"test",early:false,id:++seq.current})}>Probar medianoche</button>}
+      {tester&&<button type="button" className="cierre-tester" disabled={!ready} onClick={()=>setScene({mode:"test",early:false,id:++seq.current})}>Probar medianoche</button>}
     </section>
   );
 }
