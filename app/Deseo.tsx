@@ -9,14 +9,14 @@ import type { CircleView } from "../lib/service";
 const testCases = [
   {
     id: "match",
-    label: "1. Ya existe círculo",
-    hint: "Busca un círculo de conversación",
+    label: "1. Tema conocido",
+    hint: "Agrupa deseos de conversación en inglés",
     body: "Dejar de trabarme cuando hablo en inglés",
   },
   {
     id: "topic-new",
-    label: "2. Tema sin círculo",
-    hint: "Permite proponer uno si no hay grupo",
+    label: "2. Otro tema",
+    hint: "Sugiere un tema para sumar al mural",
     body: "Aprender a tocar la guitarra con amigos",
   },
   {
@@ -139,6 +139,7 @@ export function Deseo({
   const [joining, join] = useState<CircleView | null>(null);
   const [selected, showTopics] = useState<string | null>(null);
   const [saving, setSaving] = useState(false);
+  const [share, setShare] = useState(true);
   const [labOpen, setLabOpen] = useState(false);
   const wish = data.wishes.find((w) => w.id === result);
   const current = wish?.id || selected;
@@ -202,7 +203,7 @@ export function Deseo({
     if (!valid) return;
     setSaving(true);
     setLabOpen(false);
-    const ok = await act({ op: "add", body });
+    const ok = await act({ op: "add", body, share });
     setSaving(false);
     if (ok) {
       showTopics(null);
@@ -247,7 +248,6 @@ export function Deseo({
               key={current}
               wish={wish}
               topicId={wish ? wish.topic : selected}
-              invite={join}
               back={closeResult}
             />
           ) : null}
@@ -299,7 +299,7 @@ export function Deseo({
             <p id="wish-hint">
               <LockKeyhole aria-hidden />
               <span aria-live="polite">
-                {tooShort ? "Escribí al menos 3 caracteres." : "Solo vos ves tu deseo."}
+                {tooShort ? "Escribí al menos 3 caracteres." : "Tu frase y tu nombre quedan privados."}
               </span>
               {value.length > 199 && <span>{value.length}/240</span>}
             </p>
@@ -316,6 +316,7 @@ export function Deseo({
               />
             )}
           </div>
+          <label className="auto-share-control"><input type="checkbox" checked={share} disabled={busy||saving||guiding} onChange={e=>setShare(e.target.checked)}/><span>Sumar el tema al mural automáticamente <small>· Sin publicar tu frase ni tu nombre</small></span></label>
         </form>
       )}
       {tester && labOpen && normalHome && (
@@ -384,8 +385,7 @@ export function Deseo({
                   item.safe && item.topic
                     ? data.topics.find((x) => x.id === item.topic && !x.paused)
                     : null;
-                const hasCircle =
-                  !!t && data.circles.some((x) => x.topic === t.id && (!x.disabled || x.alias));
+                const hasAffinity = !!t && data.totals.some(x=>x.id===t.id&&x.count>0);
                 const active = result === item.id;
                 return (
                   <button
@@ -400,7 +400,7 @@ export function Deseo({
                     }}
                   >
                     <span
-                      className={"wish-dot" + (hasCircle ? " affinity" : "")}
+                      className={"wish-dot" + (hasAffinity ? " affinity" : "")}
                       aria-hidden="true"
                     />
                     <span className="wish-pill-text">{item.body}</span>

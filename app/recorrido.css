@@ -399,6 +399,17 @@
 .book-topic footer p { color: var(--faint); font-size: .93rem; line-height: 1.48; text-wrap: pretty; }
 .book-topic footer strong { color: var(--ink); font-weight: 650; }
 .book-topic footer button { flex: none; }
+/* Un siguiente paso a la vez: compartir sigue siendo voluntario. */
+.cinema.app .st-result .next-step { width: min(100%, 36rem); border-top: 1px solid #c8add64a; margin-top: 18px; padding-top: 14px; }
+.next-step-label { color: #e2d4ea; font: 570 .86rem/1.4 var(--st-sans); }
+.cinema.app .next-step .st-permission { margin-top: 5px; }
+.cinema.app .next-step .st-featured button { background: #cdf495; color: #241431; padding: 10px 20px; border-radius: 12px; text-decoration: none; }
+.cinema.app .next-step .st-featured button:hover { background: #e2ffb6; }
+.cinema.app .auto-share-control { display: flex; align-items: flex-start; gap: 9px; color: #f3e9f7; font: 540 .86rem/1.4 var(--st-sans); margin: 7px 0 0; padding: 5px 0; cursor: pointer; }
+.cinema.app .auto-share-control input { flex: 0 0 auto; width: 17px; height: 17px; margin-top: 2px; accent-color: #cdf495; }
+.cinema.app .auto-share-control small { color: #d9cbe3; font-size: .83rem; font-weight: 450; }
+.cinema.app .auto-share-control:focus-within { outline: 2px solid #cdf495; outline-offset: 3px; border-radius: 6px; }
+.cinema.app .auto-share-control:has(input:disabled) { cursor: default; }
 @media (max-width: 760px) {
   .cinema .signature { font-size: .86rem; gap: 4px; }
   .cinema .night-head { padding-top: calc(10px + env(safe-area-inset-top)); padding-right: max(8px, env(safe-area-inset-right)); }

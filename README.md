@@ -23,7 +23,7 @@ D1 con binding DB, autenticación en Sites. BRINDIS_FACILITATOR_EMAIL se configu
 
 ## Afinidad y mural
 
-Las reglas locales en español agrupan deseos propios y buscan propuestas ya compartidas. No hay un servicio de IA externo. Guardar un deseo no cambia el mural ni incorpora a un círculo. El mural incluye solo etiquetas aprobadas que cada persona decide aportar. Cuenta una vez por persona y tema, sin exponer textos ni identidades. Editar el texto, cambiar el tema o borrar el deseo retira el aporte de ese deseo. La participación en un círculo se gestiona por separado. Consultá [PRUEBAS.md](PRUEBAS.md) para verificar el recorrido.
+Las reglas locales en español agrupan deseos similares. No hay un servicio de IA externo. Al guardar, el formulario ofrece sumar automáticamente al mural el tema reconocido y no sensible (opción visible, activada inicialmente); cada persona puede desactivarla o retirar su aporte desde Mis deseos. Cuenta una vez por persona y tema, sin exponer textos ni identidades, con los temas más elegidos primero. Editar el texto, cambiar el tema o borrar el deseo retira su aporte anterior. La interfaz principal ya no ofrece círculos; se conservan las tablas y datos históricos sin migraciones destructivas. Consultá [PRUEBAS.md](PRUEBAS.md) para verificar el recorrido.
 
 ## Portada y tipografías
 

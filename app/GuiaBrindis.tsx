@@ -12,7 +12,7 @@ const steps = [
   {
     target: "mural",
     title: "Encontrá afinidades",
-    body: "El mural cuenta personas por tema. Si hay un círculo afín, podés conocerlo antes de sumarte.",
+    body: "Los deseos similares se agrupan automáticamente. Si dejás habilitado el aporte al mural, se cuenta solo el tema, nunca tu frase ni tu nombre.",
   },
   {
     target: "wishes",
