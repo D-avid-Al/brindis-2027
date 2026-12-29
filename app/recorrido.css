@@ -85,8 +85,6 @@
   white-space: nowrap;
 }
 .cinema .pocket > button svg { width: 18px; height: 18px; stroke-width: 1.7; }
-.cinema .pocket > .dots { padding: 0; }
-.cinema .pocket > .dots svg { width: 23px; height: 23px; }
 .cinema .pocket > button:hover, .cinema .pocket > button[aria-expanded=true] {
   background: #ffffff14;
 }
@@ -495,8 +493,9 @@
   .cinema .night-head { padding-top: calc(10px + env(safe-area-inset-top)); padding-right: max(8px, env(safe-area-inset-right)); }
   .cinema .pocket { gap: 0; }
   .cinema .pocket > button { font-size: .845rem; padding-inline: 7px; gap: 4px; }
-  .cinema .pocket > button:not(.dots) svg { display: none; }
-  .cinema .pocket > .dots { width: 44px; padding: 0; }
+  .cinema .pocket > button:not(.session-exit) svg { display: none; }
+  .cinema .pocket > .session-exit { min-width: 44px; padding: 0; }
+  .cinema .pocket > .session-exit span { position: absolute; clip-path: inset(50%); width: 1px; height: 1px; overflow: hidden; }
   .cinema.app .wish-desk { padding-top: clamp(25px, 5dvh, 52px); }
   .cinema.app .wish-title { font-size: clamp(2.35rem, 10.6vw, 3.1rem); }
   .cinema.app .composer textarea { font-size: 1rem; }
@@ -711,3 +710,8 @@ dialog.tour {
 .topic-connect-link-form input{flex:1;min-width:min(200px,100%);border:1px solid #a38bb66e;background:#1b102b;color:#fff;border-radius:10px;padding:10px 12px;font:inherit;min-height:44px}
 .topic-connect-link-form input::placeholder{color:#c8b8db}
 .topic-connect-link-form .topic-connect-primary{min-height:44px}
+
+.secondary .sidehead .session-exit { width: auto; min-width: 44px; gap: 8px; padding-inline: 12px; }
+.secondary .sidehead .session-exit span { position: static; transform: none; display: inline; font: inherit; padding: 0; }
+@media (max-width: 700px) { .secondary .sidehead .session-exit span { position: absolute; clip-path: inset(50%); width: 1px; height: 1px; overflow: hidden; } }
+.facilitator-link { margin-top: 18px; }

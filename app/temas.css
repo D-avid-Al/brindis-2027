@@ -79,17 +79,6 @@
     417px 283px;
   mask-image: linear-gradient(transparent, black 32%, black 78%, transparent);
 }
-.cinema .options {
-  background: #241335fa;
-  border-color: #fff0dc42;
-  padding: 8px;
-}
-.cinema .options button {
-  font-size: 0.95rem;
-}
-.cinema .options small {
-  font-size: 0.79rem;
-}
 .st-studio {
   width: 100%;
   display: flex;

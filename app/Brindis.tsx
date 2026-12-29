@@ -5,11 +5,9 @@ import {
   BookOpen,
   Check,
   CircleHelp,
-  Ellipsis,
+  LogOut,
   LockKeyhole,
   RefreshCw,
-  SlidersHorizontal,
-  UsersRound,
 } from "lucide-react";
 import type { State, Room } from "../lib/service";
 import { labelFor, type TopicTotal } from "../lib/temas";
@@ -90,30 +88,7 @@ const href = (area: Screen, id?: string) =>
           : "#deseos";
 
 function Top({ replay, cover, logOut }: { replay: () => void; cover: () => void; logOut?: () => void }) {
-  const { data, busy, go, show } = useBrindis();
-  const [menu, toggle] = useState(false);
-  const anchor = useRef<HTMLButtonElement>(null);
-  const box = useRef<HTMLDivElement>(null);
-  useEffect(() => {
-    if (!menu) return;
-    const away = (e: Event) => {
-      if (!box.current?.contains(e.target as Node)) toggle(false);
-    };
-    const esc = (e: KeyboardEvent) => {
-      if (e.key === "Escape") {
-        toggle(false);
-        anchor.current?.focus();
-      }
-    };
-    document.addEventListener("pointerdown", away);
-    document.addEventListener("focusin", away);
-    document.addEventListener("keydown", esc);
-    return () => {
-      document.removeEventListener("pointerdown", away);
-      document.removeEventListener("focusin", away);
-      document.removeEventListener("keydown", esc);
-    };
-  }, [menu]);
+  const { data, busy, go } = useBrindis();
   return (
     <header className="night-head">
       <button
@@ -124,7 +99,7 @@ function Top({ replay, cover, logOut }: { replay: () => void; cover: () => void;
       >
         <Brillo /> <span>2027 <i>·</i> TELUS Digital</span>
       </button>
-      <div className="pocket" ref={box}>
+      <div className="pocket">
         <button
           type="button"
           className="st-replay"
@@ -140,42 +115,10 @@ function Top({ replay, cover, logOut }: { replay: () => void; cover: () => void;
           <BookOpen aria-hidden /> <span>Mis deseos</span>
           {data.wishes.length > 0 && <span className="book-count">{data.wishes.length}</span>}
         </button>
-        <button
-          aria-expanded={menu}
-          aria-controls="opciones"
-          aria-label="Más opciones"
-          className="dots"
-          disabled={busy}
-          ref={anchor}
-          onClick={() => toggle(!menu)}
-        >
-          <Ellipsis />
-        </button>
-        {menu && (
-          <div
-            className="options"
-            id="opciones"
-            onClick={() => {
-              toggle(false);
-              anchor.current?.focus();
-            }}
-          >
-            <button onClick={() => go("home")}>
-              <UsersRound /> Mural del equipo
-            </button>
-            {data.facilitator && (
-              <button onClick={() => go("admin")}>
-                <SlidersHorizontal /> Facilitación
-              </button>
-            )}
-            <button onClick={() => show({ kind: "help" })}>
-              <LockKeyhole /> Privacidad y afinidad
-            </button>
-            {logOut && <button type="button" disabled={busy} onClick={logOut}>Cerrar sesión</button>}
-            <small>
-              Prototipo privado · No es un lanzamiento oficial de TELUS Digital.
-            </small>
-          </div>
+        {logOut && (
+          <button type="button" className="session-exit" disabled={busy} onClick={logOut} title="Cerrar sesión" aria-label="Cerrar sesión">
+            <LogOut aria-hidden /> <span>Cerrar sesión</span>
+          </button>
         )}
       </div>
     </header>
@@ -664,15 +607,20 @@ export default function Brindis({ tester = false, showcase = false, aiEnabled=fa
               <span>
                 <Brillo /> 2027 · TELUS Digital
               </span>
-              <button onClick={() => show({ kind: "help" })} aria-label="Privacidad y afinidad">
-                <CircleHelp />
-              </button>
+              {firebase && (
+                <button type="button" className="session-exit" disabled={busy} onClick={() => void logOut()} title="Cerrar sesión" aria-label="Cerrar sesión">
+                  <LogOut aria-hidden /> <span>Cerrar sesión</span>
+                </button>
+              )}
             </div>
           </div>
           <div className="wrap pages">
             {issue}
             {screen === "list" ? (
-              <WishList />
+              <>
+                <WishList />
+                {data?.facilitator && <button type="button" className="link facilitator-link" onClick={() => go("admin")} disabled={busy}>Facilitación</button>}
+              </>
             ) : screen === "admin" && data?.facilitator ? (
               <Facilitation />
             ) : room ? (
