@@ -1,9 +1,21 @@
 "use client";
-import {useId,useMemo,useState} from "react";
+import {useEffect,useId,useMemo,useState} from "react";
 import {Copy,UsersRound,ExternalLink,MessageCircle,Check,Clock3} from "lucide-react";
 import {chatSpaceUrl,connectionContacts,googleChatUrl,type ConnectionView} from "../lib/connections";
 import {useBrindis} from "./shared";
 import {Guia,type GuideStep} from "./GuiaBrindis";
+
+const seenInMemory=new Set<string>();
+function groupGuideKey(){return "brindis:group-guide:v1"+(typeof window!=="undefined"&&new URLSearchParams(window.location.search).get("demo")==="1"?":demo":"")}
+function seenGroupGuide(){
+  const key=groupGuideKey();
+  if(seenInMemory.has(key))return true;
+  try{return localStorage.getItem(key)==="done"}catch{return false}
+}
+function rememberGroupGuide(){
+  const key=groupGuideKey();seenInMemory.add(key);
+  try{localStorage.setItem(key,"done")}catch{}
+}
 
 export function ConnectionCard({topic,name,existing,compact=false}:{topic:string;name:string;existing?:ConnectionView;compact?:boolean}){
   const {data,act,busy}=useBrindis();
@@ -11,7 +23,9 @@ export function ConnectionCard({topic,name,existing,compact=false}:{topic:string
   const [copied,setCopied]=useState("");
   const [manualUrl,setManualUrl]=useState("");
   const inputId=useId();
-  const [guideOpen,setGuideOpen]=useState(!compact);
+  const [guideOpen,setGuideOpen]=useState(()=>!compact&&!seenGroupGuide());
+  const showGuide=!compact&&guideOpen&&(!group||group.active);
+  useEffect(()=>{if(showGuide)rememberGroupGuide()},[showGuide]);
   const contacts=group?connectionContacts(group):[];
   async function copy(text:string){
     if(!text)return;
@@ -50,6 +64,6 @@ export function ConnectionCard({topic,name,existing,compact=false}:{topic:string
       {(compact||!group.chatUrl)&&contacts.length>0&&group.active&&<details className="topic-connect-people"><summary>Integrantes ({contacts.length})</summary><ul>{contacts.map(email=><li key={email}><span>{email}</span><button type="button" className="topic-connect-copy" onClick={()=>void copy(email)} aria-label={"Copiar "+email}>{copied===email?<Check aria-hidden/>:<Copy aria-hidden/>}</button></li>)}</ul></details>}
       {compact&&<button className="topic-connect-secondary" disabled={busy} onClick={()=>void act({op:"disconnect",topic},"Saliste del grupo. Tu correo ya no se comparte.")}>Salir del grupo</button>}
     </>}
-    {!compact&&guideOpen&&(!group||group.active)&&<Guia key={topic+(group?.chatUrl?":ready":":pending")} finish={()=>setGuideOpen(false)} steps={guideSteps}/>}
+    {showGuide&&<Guia key={topic+(group?.chatUrl?":ready":":pending")} finish={()=>setGuideOpen(false)} steps={guideSteps}/>}
   </section>;
 }
