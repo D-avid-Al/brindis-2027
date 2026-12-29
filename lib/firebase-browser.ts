@@ -5,5 +5,7 @@ import type { FirebaseOptions } from "./firebase-settings";
 export function firebaseAuth(config: FirebaseOptions) {
   const name = "brindis-" + config.projectId;
   const app = getApps().some((candidate) => candidate.name === name) ? getApp(name) : initializeApp(config, name);
-  return getAuth(app);
+  const auth = getAuth(app);
+  auth.languageCode = "es";
+  return auth;
 }

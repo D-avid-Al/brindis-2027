@@ -110,6 +110,8 @@
   gap: 12px;
 }
 .st-firebase form { display: grid; gap: 8px; text-align: left; }
+.cinema .st-firebase form label { color: #fff1e8; font-weight: 550; }
+.cinema .st-firebase p[role="status"] { color: #fff1e8; font-size: .88rem; line-height: 1.5; }
 .st-firebase input {
   width: 100%;
   min-height: 46px;
