@@ -1,13 +1,15 @@
 "use client";
-import {useState} from "react";
+import {useId,useState} from "react";
 import {Copy,UsersRound,ExternalLink,MessageCircle,Check,Clock3} from "lucide-react";
-import {connectionContacts,type ConnectionView} from "../lib/connections";
+import {chatSpaceUrl,connectionContacts,googleChatUrl,type ConnectionView} from "../lib/connections";
 import {useBrindis} from "./shared";
 
 export function ConnectionCard({topic,name,existing,compact=false}:{topic:string;name:string;existing?:ConnectionView;compact?:boolean}){
   const {data,act,busy}=useBrindis();
   const group=existing??data.connections?.find(g=>g.topic===topic);
   const [copied,setCopied]=useState("");
+  const [manualUrl,setManualUrl]=useState("");
+  const inputId=useId();
   const contacts=group?connectionContacts(group):[];
   async function copy(text:string){
     if(!text)return;
@@ -25,7 +27,17 @@ export function ConnectionCard({topic,name,existing,compact=false}:{topic:string
           <div><strong>Chat pendiente</strong><p>El enlace aparecerá acá cuando se cree el chat.</p></div>
           {group.simulation&&group.count>=1&&<button type="button" className="topic-connect-secondary" disabled={busy} onClick={()=>void act({op:"linkChat",topic,url:"https://chat.google.com/room/DEMO2027SPACE"},"Espacio de ejemplo listo.")}>Simular chat listo</button>}
         </div>}
-      {compact&&contacts.length>0&&group.active&&<details className="topic-connect-people"><summary>Integrantes ({contacts.length})</summary><ul>{contacts.map(email=><li key={email}><span>{email}</span><button type="button" className="topic-connect-copy" onClick={()=>void copy(email)} aria-label={"Copiar "+email}>{copied===email?<Check aria-hidden/>:<Copy aria-hidden/>}</button></li>)}</ul></details>}
+      {group.active&&!group.chatUrl&&group.canEditLink&&<details className="topic-connect-people">
+        <summary>Crear chat manualmente</summary>
+        <p>Creá un espacio en Google Chat, agregá a los integrantes y pegá su enlace.</p>
+        <a className="topic-connect-primary" href={googleChatUrl} target="_blank" rel="noopener noreferrer">Abrir Google Chat <ExternalLink aria-hidden/></a>
+        <form className="topic-connect-link-form" onSubmit={async e=>{e.preventDefault();const url=chatSpaceUrl(manualUrl);if(url&&await act({op:"linkChat",topic,url},"Chat listo para el grupo."))setManualUrl("")}}>
+          <label htmlFor={inputId}>Enlace del espacio</label>
+          <div><input id={inputId} type="url" placeholder="https://chat.google.com/room/…" value={manualUrl} onChange={e=>setManualUrl(e.target.value)} required/><button className="topic-connect-primary" type="submit" disabled={busy||!chatSpaceUrl(manualUrl)}>Guardar enlace</button></div>
+          {manualUrl.trim()&&!chatSpaceUrl(manualUrl)&&<p role="status">Usá el enlace de un espacio de Google Chat.</p>}
+        </form>
+      </details>}
+      {(compact||!group.chatUrl)&&contacts.length>0&&group.active&&<details className="topic-connect-people"><summary>Integrantes ({contacts.length})</summary><ul>{contacts.map(email=><li key={email}><span>{email}</span><button type="button" className="topic-connect-copy" onClick={()=>void copy(email)} aria-label={"Copiar "+email}>{copied===email?<Check aria-hidden/>:<Copy aria-hidden/>}</button></li>)}</ul></details>}
       {compact&&<button className="topic-connect-secondary" disabled={busy} onClick={()=>void act({op:"disconnect",topic},"Saliste del grupo. Tu correo ya no se comparte.")}>Salir del grupo</button>}
     </>}
   </section>;

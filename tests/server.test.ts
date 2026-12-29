@@ -325,3 +325,19 @@ test("Organizador: crea espacio desde el primer integrante y conserva el mismo e
   assert.equal(calls,1);
  }finally{globalThis.fetch=original}
 });
+
+test("El primer integrante puede guardar un enlace manual y el organizador no lo duplica",async()=>{
+ const {db}=world();
+ const {chatQueue}=await import("../lib/chat-organizer.ts");
+ const a=service(db,{uid:"first",email:"first@example.com",facilitator:false});
+ const b=service(db,{uid:"second",email:"second@example.com",facilitator:false});
+ const join={op:"connect",topic:"typescript",accept:true,scope:"all-topic"};
+ await a.mutate({op:"add",body:"Aprender TypeScript",share:true});
+ await a.mutate(join);
+ assert.equal((await a.connections())[0].canEditLink,true);
+ await a.mutate({op:"linkChat",topic:"typescript",url:"https://chat.google.com/room/AAAmanual"});
+ assert.deepEqual(await chatQueue(db),[]);
+ await b.mutate(join);
+ assert.equal((await b.connections())[0].chatUrl,"https://chat.google.com/room/AAAmanual");
+ assert.equal((await b.connections())[0].canEditLink,false);
+});
