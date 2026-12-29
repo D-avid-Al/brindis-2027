@@ -715,3 +715,10 @@ dialog.tour {
 .secondary .sidehead .session-exit span { position: static; transform: none; display: inline; font: inherit; padding: 0; }
 @media (max-width: 700px) { .secondary .sidehead .session-exit span { position: absolute; clip-path: inset(50%); width: 1px; height: 1px; overflow: hidden; } }
 .facilitator-link { margin-top: 18px; }
+
+.topic-connect-guide{padding:12px 0 14px;margin:8px 0 14px;border-block:1px solid #b8a0ca40}
+.topic-connect-guide h3{font:650 .9rem/1.4 var(--st-sans);color:#f9f1ff;margin:0 0 9px}
+.topic-connect-guide ol{margin:0;padding-left:1.4rem;display:grid;gap:8px;color:#e1d3eb;font-size:.85rem;line-height:1.55}
+.topic-connect-guide li::marker{color:#cdf495;font-weight:650}
+.topic-connect-guide li strong{color:#f9f1ff;font-weight:650}
+.topic-connect-guide p{font-size:.85rem;margin:0}

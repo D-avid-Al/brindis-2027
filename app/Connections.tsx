@@ -17,6 +17,14 @@ export function ConnectionCard({topic,name,existing,compact=false}:{topic:string
   }
   return <section className={"topic-connect"+(compact?" topic-connect-compact":"")} aria-label={"Conexión: "+name}>
     <div className="topic-connect-heading"><UsersRound aria-hidden/><h2>{compact?name:"Conectá con otras personas"}</h2>{group&&<span>{group.count} {group.count===1?"persona":"personas"}</span>}</div>
+    {!compact&&(!group||group.active)&&<div className="topic-connect-guide" aria-label="Guía del grupo">
+      <h3>Cómo funciona</h3>
+      {group?.chatUrl?<p>Abrí el chat para coordinar con tus compañeros. Si todavía no tenés acceso, pedile una invitación a un integrante.</p>:<ol>
+        <li><strong>Sumate al grupo.</strong> Elegí la idea que te interesa.</li>
+        <li><strong>Automático.</strong> Si el organizador está activo, crea el espacio e invita a quienes se anotaron.</li>
+        <li><strong>Manual.</strong> Si todavía no hay enlace, creá el espacio en Google Chat, invitá a los integrantes y guardá el enlace acá.</li>
+      </ol>}
+    </div>}
     {!group?<><p>Al sumarte, compartís tu correo con los integrantes para conectar por Google Chat.</p>
       <button className="topic-connect-primary" disabled={busy} onClick={()=>void act({op:"connect",topic,accept:true,scope:"all-topic"},"Te sumaste al grupo.")}>Unirme al grupo <MessageCircle aria-hidden/></button>
     </>:<>
