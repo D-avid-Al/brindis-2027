@@ -715,3 +715,6 @@ dialog.tour {
 .secondary .sidehead .session-exit span { position: static; transform: none; display: inline; font: inherit; padding: 0; }
 @media (max-width: 700px) { .secondary .sidehead .session-exit span { position: absolute; clip-path: inset(50%); width: 1px; height: 1px; overflow: hidden; } }
 .facilitator-link { margin-top: 18px; }
+
+.mural-sample-note{text-align:center;color:#d8c6ea;font-size:.82rem;margin:8px 0 14px}
+.mural-fallback li span{display:inline-block;padding:8px 10px}

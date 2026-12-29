@@ -37,7 +37,7 @@ import {
   Waves,
 } from "lucide-react";
 import { availableIdeas } from "../lib/wish-ideas";
-import { labelFor } from "../lib/temas";
+import { labelFor, type TopicTotal } from "../lib/temas";
 import { createWordCloud, type CloudData } from "../lib/mural-layout";
 import { useBrindis, Count, type Wish } from "./shared";
 import { ConnectionCard } from "./Connections";
@@ -263,6 +263,17 @@ export function Recommendation({
 }
 
 const previewSize = 18;
+// Explanatory sample only: these weights are never written or counted as real participants.
+const emptyMuralExamples:TopicTotal[]=[
+ {id:"sample-ai",name:"Agentes de IA",count:9},
+ {id:"sample-english",name:"Inglés conversacional",count:7},
+ {id:"sample-learning",name:"Mentoría",count:6},
+ {id:"sample-python",name:"Python",count:5},
+ {id:"sample-cloud",name:"Cloud y DevOps",count:5},
+ {id:"sample-testing",name:"Evaluación de modelos",count:4},
+ {id:"sample-books",name:"Lectura",count:3},
+ {id:"sample-wellbeing",name:"Bienestar",count:4}
+];
 const muralColors = ["#cdf495", "#d6b4ff", "#ffd887", "#8dd9f1", "#f3a6d2", "#9de4bd", "#f9f0db"];
 
 function muralColor(id: string) {
@@ -285,7 +296,8 @@ export function Mural({
   const [expanded, setExpanded] = useState(false);
   const firstExtra = useRef<SVGGElement>(null);
   const cloud = useRef<HTMLDivElement>(null);
-  const visible = useMemo(()=>expanded?totals:totals.slice(0,previewSize),[totals,expanded]);
+  const sample=totals.length===0;
+  const visible = useMemo(()=>sample?emptyMuralExamples:expanded?totals:totals.slice(0,previewSize),[totals,expanded,sample]);
   const [layout,setLayout]=useState<CloudData|null>(null);
   useEffect(()=>{
     const el=cloud.current;
@@ -304,14 +316,13 @@ export function Mural({
     const observer=new ResizeObserver(()=>render());observer.observe(el);
     return ()=>{active=false;observer.disconnect()};
   },[visible,hidden]);
-  const empty = totals.length === 0;
   const contributions = totals.reduce((sum, topic) => sum + topic.count, 0);
   return (
     <section className="mural" hidden={hidden} aria-labelledby="mural-heading">
       <div className="mural-head" data-guide="mural">
         <div>
           <h2 id="mural-heading">Mural del equipo</h2>
-          <p>Los temas más elegidos crecen. Tocá uno para descubrirlo.</p>
+          <p>{sample?"Así se verá el mural cuando lleguen los primeros deseos.":"Los temas más elegidos crecen. Tocá uno para descubrirlo."}</p>
           {preview && <p className="mural-test">Prueba local</p>}
         </div>
         <button
@@ -325,31 +336,20 @@ export function Mural({
         </button>
       </div>
       <div className="mural-stage">
-        {empty ? (
-          <div className="mural-empty">
-            <span className="mural-empty-art" aria-hidden="true">
-              <Brillo /><Brillo /><Brillo />
-            </span>
-            <strong>Todo empieza con un deseo.</strong>
-            <p>Compartí el tema de tu deseo y dale el primer color al mural.</p>
-          </div>
-        ) : (
-          <>
             <p className="mural-stats" aria-live="polite">
-              <span><Count n={totals.length} word="tema" /></span>
+              <span>{sample?"Ejemplo visual":<Count n={totals.length} word="tema" />}</span>
               <span aria-hidden="true">·</span>
-              <span><Count n={contributions} word="aporte" /></span>
+              <span>{sample?"0 aportes reales":<Count n={contributions} word="aporte" />}</span>
             </p>
-            <div className="mural-cloud-wrap" ref={cloud} id="mural-topics" aria-label="Nube de temas compartidos">
-              {layout&&layout.words.length===visible.length?<svg className="mural-cloud-svg" viewBox={`0 0 ${layout.width} ${layout.height}`} width={layout.width} height={layout.height} aria-label="Nube de temas compartidos">
-                {layout.words.map(({id,name,count,x,y,size,angle},index)=><g key={id} ref={index===previewSize?firstExtra:undefined} role="button" tabIndex={busy?-1:0} aria-disabled={busy} aria-label={`${name}, ${count} ${count===1?"persona":"personas"}. Ver tema`} transform={`translate(${x},${y}) rotate(${angle})`} onClick={()=>{if(!busy)choose(id)}} onKeyDown={e=>{if(!busy&&(e.key==="Enter"||e.key===" ")){e.preventDefault();choose(id)}}}>
-                  <title>{name} · {count} {count===1?"persona":"personas"}</title>
+            <div className="mural-cloud-wrap" ref={cloud} id="mural-topics" aria-label={sample?"Nube de ejemplo, sin aportes reales":"Nube de temas compartidos"}>
+              {layout&&layout.words.length===visible.length&&layout.words.every(w=>visible.some(t=>t.id===w.id&&t.name===w.name&&t.count===w.count))?<svg className="mural-cloud-svg" viewBox={`0 0 ${layout.width} ${layout.height}`} width={layout.width} height={layout.height} aria-label={sample?"Ejemplo visual de temas":"Nube de temas compartidos"}>
+                {layout.words.map(({id,name,count,x,y,size,angle},index)=><g key={id} ref={index===previewSize?firstExtra:undefined} role={sample?undefined:"button"} tabIndex={sample?-1:busy?-1:0} aria-disabled={sample?undefined:busy} aria-label={sample?name:`${name}, ${count} ${count===1?"persona":"personas"}. Ver tema`} transform={`translate(${x},${y}) rotate(${angle})`} onClick={()=>{if(!busy&&!sample)choose(id)}} onKeyDown={e=>{if(!sample&&!busy&&(e.key==="Enter"||e.key===" ")){e.preventDefault();choose(id)}}}>
+                  <title>{sample?name:`${name} · ${count} ${count===1?"persona":"personas"}`}</title>
                   <text textAnchor="middle" fill={muralColor(id)} fontSize={size} fontWeight={650}>{name}</text>
                 </g>)}
-              </svg>:<ul className="mural-topics mural-fallback">{visible.map(t=><li key={t.id}><button type="button" disabled={busy} onClick={()=>choose(t.id)} style={{color:muralColor(t.id)}} aria-label={`${t.name}, ${t.count} personas. Ver tema`}>{t.name}</button></li>)}</ul>}
+              </svg>:<ul className="mural-topics mural-fallback">{visible.map(t=><li key={t.id}>{sample?<span style={{color:muralColor(t.id)}}>{t.name}</span>:<button type="button" disabled={busy} onClick={()=>choose(t.id)} style={{color:muralColor(t.id)}} aria-label={`${t.name}, ${t.count} personas. Ver tema`}>{t.name}</button>}</li>)}</ul>}
             </div>
-          </>
-        )}
+            {sample&&<p className="mural-sample-note">Se reemplazará automáticamente con los deseos reales.</p>}
       </div>
       {totals.length > previewSize && (
         <button
