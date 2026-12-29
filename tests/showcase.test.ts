@@ -13,3 +13,15 @@ test("Demo local agrupa deseos y no crea círculos", async()=>{
  assert.equal(c.state.totals.some(t=>t.id==="frontend"),false);
  assert.equal(showcaseRequest({op:"create"}).status,400);
 });
+test("Simulación incorpora datos separados sin modificar recuentos ni deseos locales",async()=>{
+ const before=await showcaseRequest().json() as {state:State};
+ const fixture=[{id:"ai-demo-agents",name:"Agentes de IA",count:9},{id:"typescript",name:"TypeScript",count:4}];
+ const mock=await showcaseRequest(undefined,fixture).json() as {state:State};
+ assert.equal(mock.state.totals.find(t=>t.id==="ai-demo-agents")?.count,9);
+ assert.equal(mock.state.totals.find(t=>t.id==="typescript")?.count,5);
+ assert.equal(mock.state.topics.find(t=>t.id==="ai-demo-agents")?.name,"Agentes de IA");
+ assert.deepEqual(mock.state.wishes,before.state.wishes);
+ const after=await showcaseRequest().json() as {state:State};
+ assert.deepEqual(after.state.totals,before.state.totals);
+ assert.equal(fixture[1].count,4);
+});

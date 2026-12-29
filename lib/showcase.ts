@@ -1,5 +1,5 @@
 import { partition } from "./partition.ts";
-import { labelFor, shareableTopic, visibleTotals } from "./temas.ts";
+import { labelFor, shareableTopic, visibleTotals, type TopicTotal } from "./temas.ts";
 import { privateOnly } from "./afinidad.ts";
 import type { State } from "./service";
 
@@ -17,7 +17,7 @@ function write(wishes: Example[]) {
   volatile=wishes;
   try { sessionStorage.setItem(key, JSON.stringify(wishes)); } catch {}
 }
-export function showcaseRequest(action?: Record<string, unknown>): Response {
+export function showcaseRequest(action?: Record<string, unknown>, mockTotals:TopicTotal[]=[]): Response {
   const wishes=read();
   const own=wishes.find(w=>w.id===action?.id);
   const body=typeof action?.body==="string"?action.body.trim().replace(/\s+/g," "):"";
@@ -40,8 +40,12 @@ export function showcaseRequest(action?: Record<string, unknown>): Response {
     return Response.json({error:"Esta acción no está disponible en la demo."},{status:400});
   }
   if(action)write(wishes);
-  const grouped=partition(wishes,[],()=>false);
-  const totals=visibleTotals([...new Set(wishes.map(w=>w.sharedTopic).filter((t):t is string=>!!t))].map(topic=>({topic,participants:1})),()=>false);
+  const extra=mockTotals.filter(t=>t.id.startsWith("ai-demo-")).map(t=>({id:t.id,name:t.name,why:"Meta agrupada en la simulación del equipo de IA"}));
+  const grouped=partition(wishes,[],()=>false,extra);
+  const ownTotals=visibleTotals([...new Set(wishes.map(w=>w.sharedTopic).filter((t):t is string=>!!t))].map(topic=>({topic,participants:1})),()=>false);
+  const counts=new Map(mockTotals.map(t=>[t.id,{...t}]));
+  for(const t of ownTotals){const before=counts.get(t.id);counts.set(t.id,before?{...before,count:before.count+t.count}:t)}
+  const totals=[...counts.values()].sort((a,b)=>b.count-a.count||a.name.localeCompare(b.name,"es"));
   const state:State={facilitator:false,wishes:grouped.wishes.map((w,i)=>({...w,sharedTopic:wishes[i].sharedTopic,aiPending:false})),circles:[],topics:grouped.topics,totals};
   return Response.json({state,room:null});
 }

@@ -12,7 +12,7 @@ import {
   UsersRound,
 } from "lucide-react";
 import type { State, Room } from "../lib/service";
-import { labelFor } from "../lib/temas";
+import { labelFor, type TopicTotal } from "../lib/temas";
 import { Context, useBrindis, type Screen, type Modal } from "./shared";
 import { WishList, Facilitation } from "./Home";
 import { CircleRoom } from "./CircleRoom";
@@ -182,7 +182,7 @@ function Top({ replay, cover, logOut }: { replay: () => void; cover: () => void;
   );
 }
 
-export default function Brindis({ tester = false, showcase = false, aiEnabled=false, customMail=false, signIn }: { tester?: boolean; showcase?:boolean; aiEnabled?:boolean; customMail?:boolean; signIn: BrindisAuth }) {
+export default function Brindis({ tester = false, showcase = false, aiEnabled=false, customMail=false, mockTotals, signIn }: { tester?: boolean; showcase?:boolean; aiEnabled?:boolean; customMail?:boolean; mockTotals?:TopicTotal[]; signIn: BrindisAuth }) {
   const firebase = !showcase && signIn.mode === "firebase" ? signIn.options : null;
   const sessionVersion = useRef(0);
   const [stage, stageTo] = useState<Stage>("cover");
@@ -260,7 +260,7 @@ export default function Brindis({ tester = false, showcase = false, aiEnabled=fa
         headers.set("X-Brindis", "1");
       }
       const url = "/api/brindis" + (circle ? "?circle=" + encodeURIComponent(circle) : "");
-      const res = showcase ? (await import("../lib/showcase")).showcaseRequest(action) : await fetch(url, {
+      const res = showcase ? (await import("../lib/showcase")).showcaseRequest(action,mockTotals) : await fetch(url, {
         cache: "no-store",
         headers,
         signal: AbortSignal.timeout(15000),
@@ -593,14 +593,14 @@ export default function Brindis({ tester = false, showcase = false, aiEnabled=fa
                 cover={cover}
                 logOut={firebase ? () => void logOut() : undefined}
               />
-              {showcase && <div className="showcase-disclaimer" role="status">Modo demo · Los deseos de prueba se guardan solo en esta pestaña; no se comparten online.</div>}
+              {showcase && <div className="showcase-disclaimer" role="status">{mockTotals?`Simulación · ${mockTotals.reduce((n,t)=>n+t.count,0)} aportes ficticios. Tus pruebas quedan en esta pestaña y no afectan el mural real.`:"Modo demo · Los deseos de prueba se guardan solo en esta pestaña; no se comparten online."} {mockTotals&&<a href="/" style={{color:"inherit",textDecoration:"underline"}}>Volver a la app real</a>}</div>}
               <Deseo
                 guiding={guideOpen}
                 value={value}
                 type={type}
                 result={result}
                 tester={tester}
-                aiEnabled={aiEnabled&&!showcase}
+                aiEnabled={aiEnabled&&(!showcase||!!mockTotals)}
                 replay={replayGuide}
                 select={(id) => {
                   warn("");
