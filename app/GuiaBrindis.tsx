@@ -7,7 +7,7 @@ const homeSteps = [
   {
     target: "editor",
     title: "Escribí tu deseo",
-    body: "Escribí qué te gustaría lograr en 2027. Al guardar y sumar, se clasifica automáticamente y aparece en la nube. Normalmente aparece en segundos.",
+    body: "Escribí qué te gustaría lograr en 2027. Guardá y unite al grupo de tu tema. La IA lo clasifica y lo suma a la nube en segundos.",
   },
   {
     target: "mural",

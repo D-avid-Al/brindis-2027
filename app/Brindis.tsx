@@ -251,7 +251,8 @@ export default function Brindis({ tester = false, showcase = false, aiEnabled=fa
           obj.state.wishes[0];
         resultTo("");
         const label = labelFor(saved?.sharedTopic ?? null,obj.state.topics);
-        say(label ? `Deseo guardado · ${label} sumado al mural.` : saved?.aiPending ? "Deseo guardado · tema pendiente de revisión IA." : "Tu deseo quedó guardado en privado.");
+        const joined = obj.state.connections?.some(g=>g.topic===saved?.sharedTopic&&g.personalOrganizerAccepted);
+        say(joined&&label ? `Deseo guardado · Ya sos parte de ${label}.` : saved?.aiPending && action.joinGroup ? "Deseo guardado · Te sumarás al grupo al clasificarlo." : label ? `Deseo guardado · ${label} sumado al mural.` : saved?.aiPending ? "Deseo guardado · tema pendiente de revisión IA." : "Tu deseo quedó guardado en privado.");
       }
       if (obj.room && (!room || room.id !== obj.room.id || screen !== "room")) {
         switchTo("room", obj.room.id, write);

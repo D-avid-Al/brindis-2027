@@ -37,3 +37,9 @@ test("Sumarse a un tema de ejemplo incrementa su tamaño una sola vez",async()=>
  const gone=await showcaseRequest({op:"disconnect",topic:"ai-demo-agents"},fixture).json() as {state:State};
  assert.equal(gone.state.totals.find(t=>t.id==="ai-demo-agents")?.count,9);
 });
+
+test("Demo guardar y unirme crea grupo sin duplicar aporte",async()=>{
+ const data=await showcaseRequest({op:"add",body:"Aprender natacion",share:true,joinGroup:"personal-organizer-and-mural"}).json() as {state:State};
+ assert.equal(data.state.connections.find(g=>g.topic==="swim")?.personalOrganizerAccepted,true);
+ assert.equal(data.state.totals.find(t=>t.id==="swim")?.count,1);
+});

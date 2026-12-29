@@ -162,7 +162,7 @@ export function service(db:D1Database, actor: Actor, {previewExamples=false,allo
   if(op==="connect"||op==="disconnect"||op==="linkChat"){
    const topic=field(b.topic,80);
    if(op==="disconnect"){
-    await db.batch([prep("DELETE FROM topic_connections WHERE topic=? AND uid=?",topic,uid),prep("DELETE FROM topic_connection_links WHERE topic=? AND linked_by NOT LIKE 'managed:%' AND NOT EXISTS(SELECT 1 FROM topic_connections WHERE topic=? AND consent_version>=1)",topic,topic)]);
+    await db.batch([prep("UPDATE wishes SET auto_join_email=NULL WHERE uid=? AND shared_topic=?",uid,topic),prep("DELETE FROM topic_connections WHERE topic=? AND uid=?",topic,uid),prep("DELETE FROM topic_connection_links WHERE topic=? AND linked_by NOT LIKE 'managed:%' AND NOT EXISTS(SELECT 1 FROM topic_connections WHERE topic=? AND consent_version>=1)",topic,topic)]);
     return null
    }
    if(op==="linkChat"){
@@ -193,7 +193,7 @@ export function service(db:D1Database, actor: Actor, {previewExamples=false,allo
   if(op==="add"||op==="edit"){
    const body=field(b.body,240,3);
    if(op==="edit"){
-    const changed=await run("UPDATE wishes SET body=?,preference=NULL,shared_topic=NULL,ai_opt_in=0,ai_topic=NULL,ai_reviewed_at=NULL WHERE id=? AND uid=? AND body<>? AND NOT EXISTS(SELECT 1 FROM wishes WHERE uid=? AND id<>? AND body=? COLLATE NOCASE)",body,id,uid,body,uid,id,body);
+    const changed=await run("UPDATE wishes SET body=?,preference=NULL,shared_topic=NULL,ai_opt_in=0,ai_topic=NULL,ai_reviewed_at=NULL,auto_join_email=NULL WHERE id=? AND uid=? AND body<>? AND NOT EXISTS(SELECT 1 FROM wishes WHERE uid=? AND id<>? AND body=? COLLATE NOCASE)",body,id,uid,body,uid,id,body);
     if(!changed.meta.changes&&await first("SELECT id FROM wishes WHERE uid=? AND id<>? AND body=? COLLATE NOCASE",uid,id,body))reject("Ya tenés ese deseo guardado.",409);
    }
    else {
@@ -201,15 +201,17 @@ export function service(db:D1Database, actor: Actor, {previewExamples=false,allo
     // The server derives the curated label; never accept a shared topic from the client.
     const topic=b.share===true?shareableTopic({body,preference:null}):null;
     const aiOptIn=b.share===true&&b.aiReview===true&&!privateOnly(body)?1:0;
+    // Explicit save-and-join only; derive the verified address server-side.
+    const autoJoin=b.share===true&&b.joinGroup==="personal-organizer-and-mural"&&!privateOnly(body)&&(aiOptIn||topic)?connectionEmail(actor.email):null;
     const wishId=sid();
-    const inserted=await run("INSERT INTO wishes(id,uid,body,created,shared_topic,ai_opt_in) SELECT ?,?,?,?,CASE WHEN ? IS NOT NULL AND NOT EXISTS(SELECT 1 FROM settings WHERE subject=? AND paused=1) THEN ? ELSE NULL END,? WHERE NOT EXISTS(SELECT 1 FROM wishes WHERE uid=? AND body=? COLLATE NOCASE)",wishId,uid,body,now,topic,topic?"t:"+topic:null,topic,aiOptIn,uid,body);
+    const inserted=await run("INSERT INTO wishes(id,uid,body,created,shared_topic,ai_opt_in,auto_join_email) SELECT ?,?,?,?,CASE WHEN ? IS NOT NULL AND NOT EXISTS(SELECT 1 FROM settings WHERE subject=? AND paused=1) THEN ? ELSE NULL END,?,? WHERE NOT EXISTS(SELECT 1 FROM wishes WHERE uid=? AND body=? COLLATE NOCASE)",wishId,uid,body,now,topic,topic?"t:"+topic:null,topic,aiOptIn,autoJoin,uid,body);
     if(!inserted.meta.changes)reject("Ya tenés ese deseo guardado.",409);
     if(aiOptIn)await reviewNewWish(wishId,body,now);
    }
    return null
   }
   if(op==="delete"){await run("DELETE FROM wishes WHERE id=? AND uid=?",id,uid);return null}
-  if(op==="cancelAi"){await run("UPDATE wishes SET ai_opt_in=0 WHERE id=? AND uid=?",id,uid);return null}
+  if(op==="cancelAi"){await run("UPDATE wishes SET ai_opt_in=0,auto_join_email=NULL WHERE id=? AND uid=?",id,uid);return null}
   if(op==="contribute"){
    const topic=field(b.topic,80);
    const ai=await first<{id:string,name:string}>("SELECT id,name FROM ai_topics WHERE id=?",topic);
@@ -228,7 +230,7 @@ export function service(db:D1Database, actor: Actor, {previewExamples=false,allo
   if(op==="retract"){
    // Withdraw every duplicate for this actor, including temporarily hidden topics.
    const topic=field(b.topic,80);
-   await db.batch([prep("UPDATE wishes SET shared_topic=NULL,ai_opt_in=0 WHERE uid=? AND shared_topic=?",uid,topic),prep("UPDATE topic_connections SET consent_version=2 WHERE uid=? AND topic=? AND consent_version>=3",uid,topic)]);
+   await db.batch([prep("UPDATE wishes SET shared_topic=NULL,ai_opt_in=0,auto_join_email=NULL WHERE uid=? AND shared_topic=?",uid,topic),prep("UPDATE topic_connections SET consent_version=2 WHERE uid=? AND topic=? AND consent_version>=3",uid,topic)]);
    return null
   }
   if(op==="setTopic"){
@@ -243,7 +245,7 @@ export function service(db:D1Database, actor: Actor, {previewExamples=false,allo
     }
    }
    const preference=topic==="auto"?null:topic;
-   await run("UPDATE wishes SET preference=?,shared_topic=NULL,ai_opt_in=0,ai_topic=NULL WHERE id=? AND uid=? AND preference IS NOT ?",preference,id,uid,preference);return null
+   await run("UPDATE wishes SET preference=?,shared_topic=NULL,ai_opt_in=0,ai_topic=NULL,auto_join_email=NULL WHERE id=? AND uid=? AND preference IS NOT ?",preference,id,uid,preference);return null
   }
   if(op==="moderate"){
    if(!facilitator)reject();

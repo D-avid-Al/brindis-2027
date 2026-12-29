@@ -35,6 +35,11 @@ function session() {
         },
       };
     },
+    async batch(queries: {run:()=>Promise<unknown>}[]) {
+      store.exec("BEGIN");
+      try { const result=await Promise.all(queries.map(q=>q.run())); store.exec("COMMIT"); return result; }
+      catch (error) { store.exec("ROLLBACK"); throw error; }
+    },
   } as unknown as D1Database;
   const user = (uid: string, facilitator = false, previewExamples = false) =>
     service(db, { uid, facilitator }, { previewExamples });

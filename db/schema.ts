@@ -1,7 +1,7 @@
 import { sqliteTable, text, integer, index, primaryKey } from "drizzle-orm/sqlite-core";
 export const wishes = sqliteTable("wishes", {
   id: text("id").primaryKey(), uid: text("uid").notNull(), body: text("body").notNull(),
-  preference: text("preference"), sharedTopic: text("shared_topic"), created: integer("created").notNull()
+  preference: text("preference"), sharedTopic: text("shared_topic"), autoJoinEmail: text("auto_join_email"), created: integer("created").notNull()
 }, t => [index("wish_owner").on(t.uid, t.created), index("wish_shared_topic").on(t.sharedTopic, t.uid)]);
 export const circles = sqliteTable("circles", {
   id: text("id").primaryKey(), owner: text("owner").notNull(), topic: text("topic").notNull(),

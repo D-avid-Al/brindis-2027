@@ -395,3 +395,71 @@ test("Unirse cuenta como un deseo del tema, sin duplicar y salir retira solo ese
  await b.mutate({op:"retract",topic:"typescript"});assert.equal(await count(),1);
  assert.equal((await b.connections())[0].muralInterestAccepted,false);
 });
+
+test("Five separate verified test accounts: save and join automatically; shared wish counts once",async()=>{
+ const {db,sqlite}=world();
+ const {generateKeyPair,SignJWT}=await import("jose");
+ const {verifyFirebaseIdentity}=await import("../lib/firebase-identity.ts");
+ const {chatQueue}=await import("../lib/chat-organizer.ts");
+ const keys=await generateKeyPair("RS256"),project="brindis-test-isolated",now=Math.floor(Date.now()/1000);
+ const login=async(sub:string,verified=true,provider="google.com")=>{
+  const email=sub+"@example.test";
+  const token=await new SignJWT({sub,email,email_verified:verified,auth_time:now-1,firebase:{sign_in_provider:provider}})
+   .setProtectedHeader({alg:"RS256"}).setIssuer("https://securetoken.google.com/"+project).setAudience(project).setIssuedAt(now).setExpirationTime(now+600).sign(keys.privateKey);
+  const identity=await verifyFirebaseIdentity("Bearer "+token,project,async()=>keys.publicKey);
+  return identity?service(db,{uid:identity.userId,email:identity.email,facilitator:false}):null;
+ };
+ const [a,b,c,d,e]=await Promise.all(["alpha","beta","gamma","delta","epsilon"].map((u,i)=>login(u,true,i%2?"password":"google.com")));
+ assert.ok(a&&b&&c&&d&&e);
+ assert.equal(await login("unverified",false),null);
+ const save={op:"add",share:true,joinGroup:"personal-organizer-and-mural"};
+ await a.mutate({...save,body:"Aprender TypeScript",email:"forged@example.test"});
+ await b.mutate({...save,body:"Mejorar JavaScript"});
+ assert.equal((await a.connections())[0].count,2);
+ assert.deepEqual((await a.connections())[0].emails,["beta@example.test"]);
+ assert.deepEqual((await b.connections())[0].emails,["alpha@example.test"]);
+ await a.mutate({...save,body:"Aprender JavaScript"});
+ assert.equal((await a.snapshot()).totals.find(t=>t.id==="typescript")?.count,2);
+ await assert.rejects(a.mutate({...save,body:"Aprender JavaScript"}),Refused);
+ await c.mutate({op:"add",body:"Mejorar TypeScript",share:true});
+ assert.equal((await c.connections()).length,0);
+ const other=await c.snapshot();
+ assert.equal(other.totals.find(t=>t.id==="typescript")?.count,3);
+ for(const f of ["alpha@example.test","beta@example.test","Aprender TypeScript","Mejorar JavaScript","forged@example.test"])assert.ok(!JSON.stringify(other).includes(f));
+ await d.mutate({...save,body:"Aprender React",share:false});
+ assert.equal((await d.connections()).length,0);
+ await e.mutate({...save,body:"Aprender a reparar relojes",aiReview:true});
+ let pending=(await e.snapshot()).wishes[0];assert.ok(pending.aiPending);
+ assert.equal((await e.connections()).length,0);
+ sqlite.prepare("INSERT INTO ai_topics(id,name,why) VALUES(?,?,?)").run("ai-relojes","Relojeria","aprender");
+ sqlite.prepare("UPDATE wishes SET ai_topic=?,shared_topic=?,ai_reviewed_at=? WHERE id=?").run("ai-relojes","ai-relojes",Date.now(),pending.id);
+ assert.equal((await e.connections())[0].topic,"ai-relojes");
+ assert.equal((await e.snapshot()).totals.find(t=>t.id==="ai-relojes")?.count,1);
+ assert.deepEqual((await chatQueue(db,2)).map(x=>[x.topic,x.count]),[["ai-relojes",1],["typescript",2]]);
+ await a.mutate({op:"linkChat",topic:"typescript",url:"https://chat.google.com/room/AutoJoinTest"});
+ assert.equal((await b.connections())[0].chatUrl,"https://chat.google.com/room/AutoJoinTest");
+ assert.equal((await c.connections()).length,0);
+ assert.equal((await a.snapshot()).wishes.length,2);
+ await b.mutate({op:"disconnect",topic:"typescript"});
+ assert.equal((await b.connections()).length,0);
+ assert.equal((await a.connections())[0].count,1);
+ assert.equal((await a.snapshot()).totals.find(t=>t.id==="typescript")?.count,3);
+});
+
+test("Automatic join respects deferred AI review, cancellation, sensitive wish and paused category",async()=>{
+ const {db,sqlite,f}=world();
+ const a=service(db,{uid:"deferred",email:"deferred@example.test",facilitator:false});
+ const save={op:"add",share:true,aiReview:true,joinGroup:"personal-organizer-and-mural"};
+ await a.mutate({...save,body:"Aprender TypeScript"});
+ const pending=(await a.snapshot()).wishes[0];assert.ok(pending.aiPending);
+ assert.equal((await a.connections()).length,0);
+ await a.mutate({op:"cancelAi",id:pending.id});
+ sqlite.prepare("UPDATE wishes SET ai_topic=?,shared_topic=?,ai_reviewed_at=? WHERE id=?").run("typescript","typescript",Date.now(),pending.id);
+ assert.equal((await a.connections()).length,0);
+ await a.mutate({...save,body:"Aprender TypeScript con a@b.com"});
+ assert.equal((await a.connections()).length,0);
+ await f.mutate({op:"moderate",kind:"topic",id:"frontend",paused:true});
+ await a.mutate({...save,aiReview:false,body:"Aprender React"});
+ assert.equal((await a.connections()).length,0);
+ assert.equal(sqlite.prepare("SELECT COUNT(*) AS n FROM wishes WHERE auto_join_email IS NOT NULL").get()?.n,0);
+});

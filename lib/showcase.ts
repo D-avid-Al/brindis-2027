@@ -42,6 +42,10 @@ export function showcaseRequest(action?: Record<string, unknown>, mockTotals:Top
     const wish:Example={id:crypto.randomUUID(),body,preference:null,sharedTopic:null};
     if(action.share===true)wish.sharedTopic=shareableTopic(wish);
     wishes.unshift(wish);
+    if(wish.sharedTopic&&action.joinGroup==="personal-organizer-and-mural"){
+      if(!joined.includes(wish.sharedTopic))saveConnections([...joined,wish.sharedTopic]);
+      if(!readInterests().includes(wish.sharedTopic))saveInterests([...readInterests(),wish.sharedTopic]);
+    }
   } else if(action?.op==="edit" && own && body.length>=3 && body.length<=240){
     if(own.body!==body)Object.assign(own,{body,preference:null,sharedTopic:null});
   } else if(action?.op==="delete" && own){

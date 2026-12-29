@@ -201,11 +201,11 @@ export function Deseo({
     }
   }, [current, joining, saving]);
 
-  async function save(share:boolean) {
+  async function save(share:boolean,joinGroup=false) {
     if (!valid) return;
     setSaving(true);
     setLabOpen(false);
-    const ok = await act({ op: "add", body, share, aiReview:aiEnabled&&share });
+    const ok = await act({ op: "add", body, share, aiReview:aiEnabled&&share, joinGroup:joinGroup?"personal-organizer-and-mural":null });
     setSaving(false);
     if (ok) {
       showTopics(null);
@@ -261,7 +261,7 @@ export function Deseo({
           className="composer"
           onSubmit={(e) => {
             e.preventDefault();
-            void save(true);
+            void save(true,true);
           }}
         >
           <label htmlFor="deseo" className="sr-only">Escribí tu deseo</label>
@@ -289,23 +289,23 @@ export function Deseo({
               onKeyDown={(e) => {
                 if (e.key === "Enter" && !e.shiftKey && !e.nativeEvent.isComposing) {
                   e.preventDefault();
-                  void save(true);
+                  void save(true,true);
                 }
               }}
             />
-            <button type="submit" aria-label={aiEnabled?"Guardar deseo y sumar al mural con clasificación IA":"Guardar deseo y sumar al mural"} disabled={!valid}>
-              Guardar y sumar <ArrowRight aria-hidden />
+            <button type="submit" aria-label="Guardar deseo y unirme al grupo" disabled={!valid}>
+              Guardar y unirme <ArrowRight aria-hidden />
             </button>
           </div>
           <div className="composer-help">
             <p id="wish-hint">
               <LockKeyhole aria-hidden />
               <span aria-live="polite">
-                {tooShort ? "Escribí al menos 3 caracteres." : duplicate ? "Ya tenés ese deseo guardado." : aiEnabled ? "Cloudflare IA clasifica tu deseo sin tu nombre. Solo se publica el tema." : "Solo se publica el tema, sin tu nombre."}
+                {tooShort ? "Escribí al menos 3 caracteres." : duplicate ? "Ya tenés ese deseo guardado." : aiEnabled ? "La IA clasifica tu deseo y te suma al grupo. Tu correo se comparte con sus integrantes y el organizador para Google Chat." : "Tu deseo suma al tema. Tu correo se comparte con sus integrantes y el organizador para Google Chat."}
               </span>
               {value.length > 199 && <span>{value.length}/240</span>}
             </p>
-            {body.length>=3 && <button type="button" disabled={!valid} onClick={()=>void save(false)}>Guardar en privado</button>}
+            {body.length>=3 && <><button type="button" disabled={!valid} onClick={()=>void save(true)}>Solo sumar al mural</button><button type="button" disabled={!valid} onClick={()=>void save(false)}>Guardar en privado</button></>}
             {normalHome && !value.trim() && !labOpen && (
               <WishIdeas
                 examples={tester ? () => {
