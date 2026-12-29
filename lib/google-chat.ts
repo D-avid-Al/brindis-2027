@@ -2,7 +2,7 @@ import {connectionEmail,chatSpaceUrl} from "./connections.ts";
 export class ChatCreationError extends Error {
  status:number; constructor(message:string,status:number=502){super(message);this.status=status}
 }
-export async function createGoogleChatSpace({token,owner,topic,name,emails,requestId,externalUserAllowed=true}:{token:string;owner:string;topic:string;name:string;emails:string[];requestId:string;externalUserAllowed?:boolean},request:typeof fetch=fetch){
+export async function createGoogleChatSpace({token,owner,topic,name,emails,requestId,externalUserAllowed=true,consumerAccount=false}:{token:string;owner:string;topic:string;name:string;emails:string[];requestId:string;externalUserAllowed?:boolean;consumerAccount?:boolean},request:typeof fetch=fetch){
  if(!/^[A-Za-z0-9._~-]{20,3500}$/.test(token))throw new ChatCreationError("Autorizá Google Chat para crear el espacio.",400);
  const headers={Authorization:"Bearer "+token};
  const profile=await request("https://openidconnect.googleapis.com/v1/userinfo",{headers,cache:"no-store",signal:AbortSignal.timeout(7000)});
@@ -12,7 +12,7 @@ export async function createGoogleChatSpace({token,owner,topic,name,emails,reque
  const members=[...new Set(emails.map(connectionEmail).filter((email):email is string=>!!email&&email!==connectionEmail(owner)))];
  // The official setup API allows 49 initial invitees; the space itself is not capped at 50.
  const displayName=("Deseos 2027 · "+name+" · "+topic.slice(-6)).slice(0,128);
- const spaceRequest={spaceType:"SPACE",displayName,externalUserAllowed,spaceDetails:{description:"Grupo de afinidad de Deseos 2027"}};
+ const spaceRequest={spaceType:"SPACE",displayName,...(consumerAccount?{}:{externalUserAllowed}),spaceDetails:{description:"Grupo de afinidad de Deseos 2027"}};
  const empty=members.length===0;
  const endpoint=empty?"https://chat.googleapis.com/v1/spaces?requestId="+encodeURIComponent(requestId):"https://chat.googleapis.com/v1/spaces:setup";
  const response=await request(endpoint,{

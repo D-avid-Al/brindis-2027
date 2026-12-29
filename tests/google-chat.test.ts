@@ -33,3 +33,16 @@ test("La prueba sin invitados usa spaces.create y devuelve diagnóstico seguro",
  await assert.rejects(()=>createGoogleChatSpace({token:"ya29.ABCDEFGHIJKLMNOPQRSTUVWXYZ",owner:"owner@example.com",topic:"pilot",name:"Prueba",emails:[],requestId:"pilot-id",externalUserAllowed:false},fake),/configurar la aplicación.*404 \/ NOT_FOUND \/ CHAT_APP_NOT_CONFIGURED/);
  assert.equal(requests.length,2);
 });
+
+test("La cuenta personal omite externalUserAllowed y no invita a terceros",async()=>{
+ const calls:string[]=[];
+ const fake:typeof fetch=async(url,init)=>{
+  calls.push(String(url));
+  if(String(url).includes("userinfo"))return Response.json({email:"personal@gmail.com",email_verified:true});
+  const body=JSON.parse(String(init?.body));
+  assert.equal(body.externalUserAllowed,undefined);assert.equal(body.memberships,undefined);assert.equal(body.accessSettings,undefined);
+  return Response.json({name:"spaces/AAAPersonal"});
+ };
+ assert.equal(await createGoogleChatSpace({token:"ya29.ABCDEFGHIJKLMNOPQRSTUVWXYZ",owner:"personal@gmail.com",topic:"pilot-personal",name:"Prueba personal",emails:[],requestId:"personal-test",consumerAccount:true},fake),"https://chat.google.com/room/AAAPersonal");
+ assert.equal(calls.length,2);
+});

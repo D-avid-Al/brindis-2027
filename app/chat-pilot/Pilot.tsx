@@ -62,7 +62,7 @@ export default function Pilot({config}:{config:FirebaseOptions}){
   finally{if(!redirecting){await signOut(auth).catch(()=>{});setBusy(false)}}
  }
  return <main className="secondary"><section className="wrap pages" style={{maxWidth:620,paddingTop:64}}>
-  <h1>Prueba de Google Chat</h1><p>Usá la cuenta organizadora. La prueba crea un espacio privado sin incorporar a ningún compañero.</p>
+  <h1>Prueba de Google Chat</h1><p>Usá tu cuenta personal o la cuenta organizadora autorizada. La prueba crea un espacio privado sin invitados.</p>
   <button className="primary" type="button" onClick={()=>void run()} disabled={busy||!!url}>{busy?"Autorizando…":"Autorizar y crear espacio de prueba"}</button>
   <p role="status">{status}</p>{url&&<a target="_blank" rel="noopener noreferrer" href={url}>Abrir el espacio de prueba</a>}
   <p>{url&&<a href="/chat-organizer">Abrir el organizador de grupos</a>}</p>
