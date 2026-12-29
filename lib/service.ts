@@ -2,7 +2,7 @@ import {labelFor,shareableTopic,visibleTotals} from "./temas.ts";
 import {partition} from "./partition.ts";
 import {catalog,demos,privateOnly,fold} from "./afinidad.ts";
 import {buenosAiresDay} from "./time.ts";
-import {connectionEmail,type ConnectionView} from "./connections.ts";
+import {chatSpaceUrl,connectionEmail,type ConnectionView} from "./connections.ts";
 export type Actor={uid:string,facilitator:boolean,email?:string};
 type Json=Record<string,unknown>;
 type Circle={id:string,topic:string,title:string,goal:string,owner:string};
@@ -32,8 +32,30 @@ export function service(db:D1Database, actor: Actor, {previewExamples=false}:{pr
  };
  const member=async(c:string)=>first<{alias:string}>("SELECT alias FROM members WHERE circle=? AND uid=?",c,uid);
  const paused=async(...keys:string[])=>!!await first("SELECT subject FROM settings WHERE paused=1 AND subject IN ("+keys.map(()=>"?").join(",")+")",...keys);
+ async function connections(){
+  const rows=await all<{topic:string,cohort:number,email:string,own:number,name:string|null,paused:number|null,url:string|null,editLink:number}>(
+   `SELECT mine.topic,mine.cohort,peer.email,peer.uid=? AS own,a.name,s.paused,l.url,
+     CASE WHEN l.linked_by=? OR NOT EXISTS(SELECT 1 FROM topic_connections member WHERE member.topic=mine.topic AND member.uid=l.linked_by AND member.consent_version=1) THEN 1 ELSE 0 END AS editLink
+     FROM topic_connections mine JOIN topic_connections peer ON peer.topic=mine.topic AND peer.consent_version=1
+     LEFT JOIN ai_topics a ON a.id=mine.topic LEFT JOIN settings s ON s.subject='t:'||mine.topic
+     LEFT JOIN topic_connection_links l ON l.topic=mine.topic
+     WHERE mine.uid=? AND mine.consent_version=1 ORDER BY mine.topic,peer.joined_at,peer.uid`,uid,uid,uid);
+  const groups:ConnectionView[]=[];
+  for(const row of rows){
+   let group=groups.find(g=>g.topic===row.topic);
+   if(!group){
+    const name=labelFor(row.topic,row.name?[{id:row.topic,name:row.name}]:[]);
+    const active=!!name&&!row.paused;
+    group={topic:row.topic,name:name??"Tema del mural",cohort:1,count:0,emails:[],active,chatUrl:active?chatSpaceUrl(row.url):null,canEditLink:active&&!!row.editLink};
+    groups.push(group)
+   }
+   group.count++;
+   if(!row.own&&group.active){const email=connectionEmail(row.email);if(email&&!group.emails.includes(email))group.emails.push(email)}
+  }
+  return groups;
+ }
  async function snapshot(){
-  const [mine,real,settings,stats,joined,contributions,aiTopics,connectionRows]=await Promise.all([
+  const [mine,real,settings,stats,joined,contributions,aiTopics,joinedConnections]=await Promise.all([
    all<{id:string,body:string,preference:string|null,sharedTopic:string|null,aiTopic:string|null,aiPending:number}>("SELECT id,body,preference,shared_topic AS sharedTopic,ai_topic AS aiTopic,(ai_opt_in=1 AND ai_reviewed_at IS NULL) AS aiPending FROM wishes WHERE uid=? ORDER BY created DESC,rowid DESC",uid),
    all<Circle>("SELECT id,topic,title,goal,owner FROM circles ORDER BY created DESC"),
    all<{subject:string,paused:number,tip:string|null}>("SELECT subject,paused,tip FROM settings"),
@@ -42,7 +64,7 @@ export function service(db:D1Database, actor: Actor, {previewExamples=false}:{pr
    all<{topic:string,participants:number}>(
     "SELECT shared_topic AS topic,COUNT(DISTINCT uid) AS participants FROM wishes WHERE shared_topic IS NOT NULL GROUP BY shared_topic"),
    all<{id:string,name:string,why:string}>("SELECT id,name,why FROM ai_topics"),
-   all<{topic:string,cohort:number,email:string,own:number}>("SELECT mine.topic,mine.cohort,peer.email,peer.uid=? AS own FROM topic_connections mine JOIN topic_connections peer ON peer.topic=mine.topic AND peer.cohort=mine.cohort WHERE mine.uid=? ORDER BY mine.topic,peer.joined_at,peer.uid",uid,uid)
+   connections()
   ]);
   const setting=(k:string)=>settings.find(x=>x.subject===k);
   const active=real.filter(c=>!setting("c:"+c.id)?.paused);
@@ -64,14 +86,7 @@ export function service(db:D1Database, actor: Actor, {previewExamples=false}:{pr
     paused:!!entry?.paused,disabled,tip:mine||facilitator?entry?.tip||null:null,
     stats:facilitator||mine?{total:s?.total||0,done:s?.done||0,late:s?.late||0,free:s?.free||0}:null}
   }).filter(c=>!c.disabled||c.alias||facilitator);
-  const connections:ConnectionView[]=[];
-  for(const row of connectionRows){
-   let group=connections.find(g=>g.topic===row.topic);
-   if(!group){const name=labelFor(row.topic,aiTopics);group={topic:row.topic,name:name??"Tema del mural",cohort:row.cohort,count:0,emails:[],active:!!name&&!topicPaused(row.topic)};connections.push(group)}
-   group.count++;
-   if(!row.own&&group.active){const email=connectionEmail(row.email);if(email&&!group.emails.includes(email))group.emails.push(email)}
-  }
-  return {facilitator,wishes,circles,topics:choices,totals,connections}
+  return {facilitator,wishes,circles,topics:choices,totals,connections:joinedConnections}
  }
  async function room(id:string){
   if(!await member(id))reject();
@@ -85,25 +100,34 @@ export function service(db:D1Database, actor: Actor, {previewExamples=false}:{pr
  async function mutate(b:Json):Promise<string|null>{
   const op=b.op; const now=Date.now();
   const id=typeof b.id==="string"?b.id:"";
-  if(op==="connect"||op==="disconnect"){
+  if(op==="connect"||op==="disconnect"||op==="linkChat"){
    const topic=field(b.topic,80);
-   if(op==="disconnect"){await run("DELETE FROM topic_connections WHERE topic=? AND uid=?",topic,uid);return null}
+   if(op==="disconnect"){
+    await db.batch([prep("DELETE FROM topic_connections WHERE topic=? AND uid=?",topic,uid),prep("DELETE FROM topic_connection_links WHERE topic=? AND NOT EXISTS(SELECT 1 FROM topic_connections WHERE topic=? AND consent_version=1)",topic,topic)]);
+    return null
+   }
+   if(op==="linkChat"){
+    const url=chatSpaceUrl(b.url);
+    if(!url)reject("Pegá el enlace de un espacio de Google Chat.",400);
+    const changed=await run(`INSERT INTO topic_connection_links(topic,url,linked_by,linked_at)
+      SELECT ?,?,?,? WHERE EXISTS(SELECT 1 FROM topic_connections WHERE topic=? AND uid=? AND consent_version=1)
+        AND NOT EXISTS(SELECT 1 FROM settings WHERE subject=? AND paused=1)
+      ON CONFLICT(topic) DO UPDATE SET url=excluded.url,linked_by=excluded.linked_by,linked_at=excluded.linked_at
+      WHERE topic_connection_links.linked_by=excluded.linked_by OR NOT EXISTS(SELECT 1 FROM topic_connections WHERE topic=excluded.topic AND uid=topic_connection_links.linked_by AND consent_version=1)`,
+     topic,url,uid,now,topic,uid,"t:"+topic);
+    if(!changed.meta.changes)reject("Solo quienes participan y administran el enlace pueden cambiarlo.",403);
+    return null
+   }
    const email=connectionEmail(actor.email);
-   if(!email||b.accept!==true)reject("Confirmá que querés compartir tu correo verificado con el grupo.",400);
+   if(!email||b.accept!==true||b.scope!=="all-topic")reject("Confirmá que querés compartir tu correo con el grupo del tema.",400);
    const ai=await first<{id:string,name:string}>("SELECT id,name FROM ai_topics WHERE id=?",topic);
    if(!labelFor(topic,ai?[ai]:[]))reject("Este tema no está disponible.",404);
-   // One atomic insert fills the earliest cohort with seats (max 6).
-   const result=await run(`INSERT INTO topic_connections(topic,uid,email,cohort,joined_at)
-    SELECT ?,?,?,COALESCE(
-      (SELECT cohort FROM topic_connections WHERE topic=? GROUP BY cohort HAVING COUNT(*)<6 ORDER BY cohort LIMIT 1),
-      (SELECT COALESCE(MAX(cohort),0)+1 FROM topic_connections WHERE topic=?)
-    ),?
-    WHERE EXISTS(SELECT 1 FROM wishes WHERE shared_topic=?)
+   // Old six-person consent never expands automatically. Rejoining explicitly upgrades it.
+   const result=await run(`INSERT INTO topic_connections(topic,uid,email,cohort,joined_at,consent_version)
+    SELECT ?,?,?,1,?,1 WHERE EXISTS(SELECT 1 FROM wishes WHERE shared_topic=?)
       AND NOT EXISTS(SELECT 1 FROM settings WHERE subject=? AND paused=1)
-      AND (EXISTS(SELECT 1 FROM topic_connections WHERE topic=? AND uid=?) OR (SELECT COUNT(*) FROM topic_connections WHERE uid=?)<10)
-    ON CONFLICT(topic,uid) DO UPDATE SET email=excluded.email`,
-    topic,uid,email,topic,topic,now,topic,"t:"+topic,topic,uid,uid);
-   if(!result.meta.changes)reject("El tema ya no está disponible o alcanzaste el límite de conexiones.",409);
+    ON CONFLICT(topic,uid) DO UPDATE SET email=excluded.email,cohort=1,consent_version=1`,topic,uid,email,now,topic,"t:"+topic);
+   if(!result.meta.changes)reject("El tema ya no está disponible.",409);
    return null
   }
   if(op==="add"||op==="edit"){
@@ -224,7 +248,7 @@ export function service(db:D1Database, actor: Actor, {previewExamples=false}:{pr
   }else reject("Acción desconocida.",400);
   return c
  }
- return {snapshot,mutate,room};
+ return {snapshot,mutate,room,connections};
 }
 export type State=Awaited<ReturnType<ReturnType<typeof service>["snapshot"]>>;
 export type CircleView=State["circles"][number];

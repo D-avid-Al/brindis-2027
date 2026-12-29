@@ -201,6 +201,8 @@ export default function Brindis({ tester = false, showcase = false, aiEnabled=fa
   const [modal, dialog] = useState<Modal | null>(null);
   const [toast, message] = useState("");
   const locked = useRef(false);
+  const requestVersion = useRef(0);
+  const connectionReading = useRef(false);
   const timer = useRef<ReturnType<typeof setTimeout> | undefined>(undefined);
   const transitionTimer = useRef<ReturnType<typeof setTimeout> | undefined>(undefined);
   const pyroTimer = useRef<ReturnType<typeof setTimeout> | undefined>(undefined);
@@ -242,6 +244,7 @@ export default function Brindis({ tester = false, showcase = false, aiEnabled=fa
   ) {
     if (locked.current) return false;
     locked.current = true;
+    requestVersion.current++;
     denyRoom(false);
     wait(true);
     warn("");
@@ -495,6 +498,33 @@ export default function Brindis({ tester = false, showcase = false, aiEnabled=fa
     }).catch(() => {});
     return () => { mounted = false; unsub?.(); };
   }, [firebase]);
+
+  // Poll only memberships in an authenticated, visible page; no loading lock or form resets.
+  const pollConnections = useEffectEvent(async () => {
+    if (!firebase || showcase || stage !== "app" || !data?.connections.length || locked.current || connectionReading.current || document.visibilityState !== "visible") return;
+    const version=sessionVersion.current, operation=requestVersion.current;
+    connectionReading.current=true;
+    try {
+      const {firebaseAuth}=await import("../lib/firebase-browser");
+      const auth=firebaseAuth(firebase);await auth.authStateReady();
+      const token=await auth.currentUser?.getIdToken();
+      if(!token)return;
+      const response=await fetch("/api/brindis?connections=1",{headers:{Authorization:"Bearer "+token},cache:"no-store",signal:AbortSignal.timeout(10000)});
+      if(!response.ok)return;
+      const payload=await response.json() as {connections:State["connections"]};
+      if(version!==sessionVersion.current||operation!==requestVersion.current||locked.current||!Array.isArray(payload.connections))return;
+      set(previous=>previous?{...previous,connections:payload.connections}:previous);
+    }catch{}finally{connectionReading.current=false}
+  });
+  const hasConnections=!!data?.connections.length;
+  useEffect(()=>{
+    if(!firebase||showcase||stage!=="app"||!hasConnections)return;
+    const check=()=>void pollConnections();
+    const interval=window.setInterval(check,20000);
+    window.addEventListener("focus",check);
+    document.addEventListener("visibilitychange",check);
+    return ()=>{window.clearInterval(interval);window.removeEventListener("focus",check);document.removeEventListener("visibilitychange",check)};
+  },[firebase,showcase,stage,hasConnections]);
 
   async function logOut() {
     if (!firebase || locked.current) return;

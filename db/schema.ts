@@ -26,5 +26,9 @@ export const settings = sqliteTable("settings", {
 
 export const topicConnections = sqliteTable("topic_connections", {
   topic: text("topic").notNull(), uid: text("uid").notNull(), email: text("email").notNull(),
-  cohort: integer("cohort").notNull(), joinedAt: integer("joined_at").notNull()
+  cohort: integer("cohort").notNull(), joinedAt: integer("joined_at").notNull(), consentVersion: integer("consent_version").notNull().default(0)
 }, t => [primaryKey({columns:[t.topic,t.uid]}),index("topic_connections_cohort").on(t.topic,t.cohort)]);
+
+export const topicConnectionLinks = sqliteTable("topic_connection_links", {
+ topic: text("topic").primaryKey(), url: text("url").notNull(), linkedBy: text("linked_by").notNull(), linkedAt: integer("linked_at").notNull()
+});

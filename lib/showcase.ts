@@ -1,13 +1,17 @@
 import { partition } from "./partition.ts";
 import { labelFor, shareableTopic, visibleTotals, type TopicTotal } from "./temas.ts";
 import { privateOnly } from "./afinidad.ts";
-import type { ConnectionView } from "./connections.ts";
+import {chatSpaceUrl,type ConnectionView} from "./connections.ts";
 import type { State } from "./service";
 
 type Example = { id: string; body: string; preference: string | null; sharedTopic: string | null };
 const key = "brindis:showcase:v1";
 let volatile: Example[] = [];
 let demoConnections:string[]=[];
+const demoLinks=new Map<string,string>();
+const chatLinkKey="brindis:showcase:chatlinks";
+function readLink(topic:string){try{return chatSpaceUrl(JSON.parse(sessionStorage.getItem(chatLinkKey)??"{}")[topic])}catch{return demoLinks.get(topic)??null}}
+function writeLink(topic:string,url:string|null){if(url)demoLinks.set(topic,url);else demoLinks.delete(topic);try{const value=JSON.parse(sessionStorage.getItem(chatLinkKey)??"{}");if(url)value[topic]=url;else delete value[topic];sessionStorage.setItem(chatLinkKey,JSON.stringify(value))}catch{}}
 const connectionKey="brindis:showcase:connections";
 function readConnections(){try{const value=JSON.parse(sessionStorage.getItem(connectionKey)??"[]");return Array.isArray(value)?value.filter((x):x is string=>typeof x==="string"):[]}catch{return demoConnections}}
 function saveConnections(value:string[]){demoConnections=value;try{sessionStorage.setItem(connectionKey,JSON.stringify(value))}catch{}}
@@ -28,8 +32,9 @@ export function showcaseRequest(action?: Record<string, unknown>, mockTotals:Top
   const body=typeof action?.body==="string"?action.body.trim().replace(/\s+/g," "):"";
   if((action?.op==="add"||action?.op==="edit")&&wishes.some(w=>w.id!==own?.id&&w.body.toLocaleLowerCase("es")===body.toLocaleLowerCase("es")))return Response.json({error:"Ya tenés ese deseo guardado."},{status:409});
   const joined=readConnections();
-  if(action?.op==="connect"&&action.accept===true&&typeof action.topic==="string"&&(mockTotals.some(t=>t.id===action.topic)||wishes.some(w=>w.sharedTopic===action.topic))){if(!joined.includes(action.topic))joined.push(action.topic);saveConnections(joined)}
-  else if(action?.op==="disconnect"){saveConnections(joined.filter(t=>t!==action.topic));}
+  if(action?.op==="connect"&&action.accept===true&&action.scope==="all-topic"&&typeof action.topic==="string"&&(mockTotals.some(t=>t.id===action.topic)||wishes.some(w=>w.sharedTopic===action.topic))){if(!joined.includes(action.topic))joined.push(action.topic);saveConnections(joined)}
+  else if(action?.op==="disconnect"){saveConnections(joined.filter(t=>t!==action.topic));if(typeof action.topic==="string")writeLink(action.topic,null);}
+  else if(action?.op==="linkChat"&&typeof action.topic==="string"&&joined.includes(action.topic)){const url=chatSpaceUrl(action.url);if(!url)return Response.json({error:"Pegá el enlace de un espacio de Google Chat."},{status:400});writeLink(action.topic,url); }
   else if(action?.op==="add" && body.length>=3 && body.length<=240){
     const wish:Example={id:crypto.randomUUID(),body,preference:null,sharedTopic:null};
     if(action.share===true)wish.sharedTopic=shareableTopic(wish);
@@ -55,7 +60,7 @@ export function showcaseRequest(action?: Record<string, unknown>, mockTotals:Top
   const counts=new Map(mockTotals.map(t=>[t.id,{...t}]));
   for(const t of ownTotals){const before=counts.get(t.id);counts.set(t.id,before?{...before,count:before.count+t.count}:t)}
   const totals=[...counts.values()].sort((a,b)=>b.count-a.count||a.name.localeCompare(b.name,"es"));
-  const connections:ConnectionView[]=readConnections().map(topic=>({topic,name:totals.find(t=>t.id===topic)?.name??"Tema del mural",cohort:1,count:Math.min(6,1+Math.floor((mockTotals.find(t=>t.id===topic)?.count??0)/2)),emails:[],active:true,simulation:true}));
+  const connections:ConnectionView[]=readConnections().map(topic=>({topic,name:totals.find(t=>t.id===topic)?.name??"Tema del mural",cohort:1,count:1+Math.floor((mockTotals.find(t=>t.id===topic)?.count??0)/2),emails:[],active:true,simulation:true,chatUrl:readLink(topic),canEditLink:true}));
   const state:State={facilitator:false,wishes:grouped.wishes.map((w,i)=>({...w,sharedTopic:wishes[i].sharedTopic,aiPending:false})),circles:[],topics:grouped.topics,totals,connections};
   return Response.json({state,room:null});
 }

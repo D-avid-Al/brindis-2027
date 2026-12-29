@@ -13,7 +13,7 @@ function world(){
   return {bind(...p:SQLInputValue[]){return {async all(){return {results:q.all(...p)}},async first(){return q.get(...p)??null},async run(){return {meta:q.run(...p)}}}}}
  },async batch(arr:{run:()=>Promise<unknown>}[]){sqlite.exec("BEGIN");try{const o=await Promise.all(arr.map(a=>a.run()));sqlite.exec("COMMIT");return o}catch(e){sqlite.exec("ROLLBACK");throw e}}} as unknown as D1Database;
  const actor=(uid:string,facilitator=false)=>service(db,{uid,facilitator});
- return {a:actor("actor-1"),b:actor("actor-2"),f:actor("admin",true),actor,sqlite}
+ return {a:actor("actor-1"),b:actor("actor-2"),f:actor("admin",true),actor,sqlite,db}
 }
 const join={op:"join",id:"cafe",alias:"Luna",accept:true};
 test('Guardar con aporte automático clasifica y cuenta solo el tema anónimo',async()=>{
@@ -163,30 +163,39 @@ test("Reprogramar un paso conserva responsable y permisos del círculo",async()=
  await assert.rejects(()=>b.mutate(change),Refused);
 });
 
-// Email introductions are separate from anonymous wishes and never create internal circles.
-test("Conexiones por mail requieren consentimiento de ambos, agrupan hasta seis y permiten salir",async()=>{
- const {actor,sqlite}=world();
- const users=Array.from({length:7},(_,i)=>service({
-  prepare(sql:string){const q=sqlite.prepare(sql);return{bind(...p:SQLInputValue[]){return{async all(){return{results:q.all(...p)}},async first(){return q.get(...p)??null},async run(){return{meta:q.run(...p)}}}}}}
- } as unknown as D1Database,{uid:"contact-"+i,facilitator:false,email:"test"+i+"@example.com"}));
+// Shared spaces have no member cap. Older consent never widens silently.
+test("Grupo único por tema, enlace protegido y consentimiento actualizado",async()=>{
+ const {actor,sqlite,db}=world();
+ const users=Array.from({length:9},(_,i)=>service(db,{uid:"contact-"+i,facilitator:false,email:"test"+i+"@example.com"}));
  const outsider=actor("outsider",true);
  await users[0].mutate({op:"add",body:"Aprender TypeScript",share:true});
- await assert.rejects(users[0].mutate({op:"connect",topic:"typescript",accept:false}),Refused);
- await assert.rejects(outsider.mutate({op:"connect",topic:"typescript",accept:true,email:"spoof@example.com"}),Refused);
- await assert.rejects(users[0].mutate({op:"connect",topic:"garden",accept:true}),Refused);
- await users[0].mutate({op:"connect",topic:"typescript",accept:true,email:"spoof@example.com"});
- assert.deepEqual((await users[0].snapshot()).connections[0].emails,[]);
- assert.deepEqual((await outsider.snapshot()).connections,[]);
- for(const user of users.slice(1))await user.mutate({op:"connect",topic:"typescript",accept:true});
- const first=(await users[0].snapshot()).connections[0],seventh=(await users[6].snapshot()).connections[0];
- assert.equal(first.count,6);assert.equal(first.emails.length,5);assert.ok(first.emails.includes("test1@example.com"));
- assert.equal(seventh.cohort,2);assert.equal(seventh.count,1);assert.deepEqual(seventh.emails,[]);
+ const join={op:"connect",topic:"typescript",accept:true,scope:"all-topic"};
+ sqlite.prepare("INSERT INTO topic_connections(topic,uid,email,cohort,joined_at) VALUES(?,?,?,?,?)").run("typescript","contact-8","test8@example.com",3,1);
+ await assert.rejects(users[0].mutate({...join,accept:false}),Refused);
+ await assert.rejects(users[0].mutate({...join,scope:"old"}),Refused);
+ await assert.rejects(outsider.mutate({...join,email:"spoof@example.com"}),Refused);
+ await assert.rejects(users[0].mutate({...join,topic:"garden"}),Refused);
+ await users[0].mutate({...join,email:"spoof@example.com"});
+ assert.deepEqual((await users[0].connections())[0].emails,[]);
+ assert.deepEqual(await users[8].connections(),[]);
+ assert.deepEqual(await outsider.connections(),[]);
+ for(const user of users.slice(1,8))await user.mutate(join);
+ assert.equal((await users[0].connections())[0].count,8);
+ await users[8].mutate(join);
+ const first=(await users[0].connections())[0],ninth=(await users[8].connections())[0];
+ assert.equal(first.count,9);assert.equal(first.emails.length,8);assert.equal(ninth.cohort,1);assert.equal(ninth.count,9);
  assert.ok(!JSON.stringify(await outsider.snapshot()).includes("@example.com"));
- assert.ok(!JSON.stringify(await users[0].snapshot()).includes("spoof@example.com"));
+ const link={op:"linkChat",topic:"typescript",url:"https://chat.google.com/room/AAAAgroup123"};
+ await assert.rejects(outsider.mutate(link),Refused);
+ await assert.rejects(users[0].mutate({...link,url:"https://example.com/room/AAAAgroup123"}),Refused);
+ await users[0].mutate(link);
+ assert.equal((await users[8].connections())[0].chatUrl,link.url);
+ assert.equal((await users[8].connections())[0].canEditLink,false);
+ await assert.rejects(users[8].mutate({...link,url:"https://chat.google.com/room/AAAAother123"}),Refused);
  await users[1].mutate({op:"disconnect",topic:"typescript"});
- assert.ok(!(await users[0].snapshot()).connections[0].emails.includes("test1@example.com"));
- assert.deepEqual((await users[1].snapshot()).connections,[]);
+ assert.ok(!(await users[0].connections())[0].emails.includes("test1@example.com"));
+ assert.deepEqual(await users[1].connections(),[]);
  await outsider.mutate({op:"moderate",kind:"topic",id:"typescript",paused:true});
- const paused=(await users[0].snapshot()).connections[0];
- assert.equal(paused.active,false);assert.deepEqual(paused.emails,[]);
+ const paused=(await users[0].connections())[0];
+ assert.equal(paused.active,false);assert.deepEqual(paused.emails,[]);assert.equal(paused.chatUrl,null);
 });

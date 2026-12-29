@@ -704,3 +704,10 @@ dialog.tour {
 .topic-connect-people li span{overflow-wrap:anywhere;min-width:0}
 .topic-connect-copy{flex:none;width:40px;height:40px;display:grid;place-items:center;border:0;background:transparent;color:#cdf495;cursor:pointer}
 .topic-connect-copy svg{width:16px;height:16px}
+
+.topic-connect-link-form{margin-top:15px;display:grid;gap:6px}
+.topic-connect-link-form label{font-size:.85rem;color:#e2d4ea;font-weight:600}
+.topic-connect-link-form>div{display:flex;gap:8px;flex-wrap:wrap}
+.topic-connect-link-form input{flex:1;min-width:min(200px,100%);border:1px solid #a38bb66e;background:#1b102b;color:#fff;border-radius:10px;padding:10px 12px;font:inherit;min-height:44px}
+.topic-connect-link-form input::placeholder{color:#c8b8db}
+.topic-connect-link-form .topic-connect-primary{min-height:44px}
