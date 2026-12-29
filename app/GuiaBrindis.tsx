@@ -7,7 +7,7 @@ const steps = [
   {
     target: "editor",
     title: "Escribí tu deseo",
-    body: "Escribí qué te gustaría lograr en 2027. Al guardar y sumar, se clasifica automáticamente y aparece en la nube. Normalmente tarda unos segundos.",
+    body: "Escribí qué te gustaría lograr en 2027. Al guardar y sumar, se clasifica automáticamente y aparece en la nube. Puede tardar unos minutos.",
   },
   {
     target: "mural",

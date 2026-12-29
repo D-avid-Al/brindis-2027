@@ -301,7 +301,7 @@ export function Deseo({
             <p id="wish-hint">
               <LockKeyhole aria-hidden />
               <span aria-live="polite">
-                {tooShort ? "Escribí al menos 3 caracteres." : duplicate ? "Ya tenés ese deseo guardado." : aiEnabled ? "La IA de Cloudflare clasifica el texto sin tu nombre. Solo se publica el tema." : "Solo se publica el tema, sin tu nombre."}
+                {tooShort ? "Escribí al menos 3 caracteres." : duplicate ? "Ya tenés ese deseo guardado." : aiEnabled ? "La IA clasifica tu deseo sin identidad. Solo se publica el tema." : "Solo se publica el tema, sin tu nombre."}
               </span>
               {value.length > 199 && <span>{value.length}/240</span>}
             </p>

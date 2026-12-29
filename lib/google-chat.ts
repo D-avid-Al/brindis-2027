@@ -2,7 +2,7 @@ import {connectionEmail,chatSpaceUrl} from "./connections.ts";
 export class ChatCreationError extends Error {
  status:number; constructor(message:string,status:number=502){super(message);this.status=status}
 }
-export async function createGoogleChatSpace({token,owner,topic,name,emails,requestId}:{token:string;owner:string;topic:string;name:string;emails:string[];requestId:string},request:typeof fetch=fetch){
+export async function createGoogleChatSpace({token,owner,topic,name,emails,requestId,externalUserAllowed=true}:{token:string;owner:string;topic:string;name:string;emails:string[];requestId:string;externalUserAllowed?:boolean},request:typeof fetch=fetch){
  if(!/^[A-Za-z0-9._~-]{20,3500}$/.test(token))throw new ChatCreationError("Autorizá Google Chat para crear el espacio.",400);
  const headers={Authorization:"Bearer "+token};
  const profile=await request("https://openidconnect.googleapis.com/v1/userinfo",{headers,cache:"no-store",signal:AbortSignal.timeout(7000)});
@@ -14,7 +14,7 @@ export async function createGoogleChatSpace({token,owner,topic,name,emails,reque
  const displayName=("Deseos 2027 · "+name+" · "+topic.slice(-6)).slice(0,128);
  const response=await request("https://chat.googleapis.com/v1/spaces:setup",{
   method:"POST",headers:{...headers,"Content-Type":"application/json"},cache:"no-store",signal:AbortSignal.timeout(18000),
-  body:JSON.stringify({space:{spaceType:"SPACE",displayName,externalUserAllowed:true,spaceDetails:{description:"Grupo de afinidad de Deseos 2027"}},requestId,memberships:members.slice(0,49).map(email=>({member:{name:"users/"+email,type:"HUMAN"}}))})
+  body:JSON.stringify({space:{spaceType:"SPACE",displayName,externalUserAllowed,spaceDetails:{description:"Grupo de afinidad de Deseos 2027"}},requestId,memberships:members.slice(0,49).map(email=>({member:{name:"users/"+email,type:"HUMAN"}}))})
  });
  if(!response.ok){
   if(response.status===403||response.status===401)throw new ChatCreationError("Google no autorizó crear el espacio. Usá una cuenta de Workspace con Chat habilitado o crealo manualmente.",403);
