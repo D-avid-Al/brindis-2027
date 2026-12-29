@@ -182,7 +182,7 @@ function Top({ replay, cover, logOut }: { replay: () => void; cover: () => void;
   );
 }
 
-export default function Brindis({ tester = false, showcase = false, aiEnabled=false, signIn }: { tester?: boolean; showcase?:boolean; aiEnabled?:boolean; signIn: BrindisAuth }) {
+export default function Brindis({ tester = false, showcase = false, aiEnabled=false, customMail=false, signIn }: { tester?: boolean; showcase?:boolean; aiEnabled?:boolean; customMail?:boolean; signIn: BrindisAuth }) {
   const firebase = !showcase && signIn.mode === "firebase" ? signIn.options : null;
   const sessionVersion = useRef(0);
   const [stage, stageTo] = useState<Stage>("cover");
@@ -546,7 +546,7 @@ export default function Brindis({ tester = false, showcase = false, aiEnabled=fa
         <p>{unavailableRoom && !auth ? "Este círculo no está disponible para tu cuenta." : error}</p>
         {auth && firebase ? (
           <Suspense fallback={<p role="status">Cargando opciones de acceso.</p>}>
-            <FirebaseSignIn options={firebase} onSignedIn={loadPage} />
+            <FirebaseSignIn customMail={customMail} options={firebase} onSignedIn={loadPage} />
           </Suspense>
         ) : auth && signIn.mode === "sites" ? (
           <a className="st-btn" href="/signin-with-chatgpt?return_to=%2F%23deseos" target="_top">

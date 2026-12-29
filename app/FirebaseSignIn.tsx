@@ -9,7 +9,7 @@ const emailKey = "brindis:email-link";
 function savedEmail() { try { return sessionStorage.getItem(emailKey) ?? ""; } catch { return ""; } }
 function clearEmail() { try { sessionStorage.removeItem(emailKey); } catch {} }
 
-export function FirebaseSignIn({ options, onSignedIn }: { options: FirebaseOptions; onSignedIn: () => void }) {
+export function FirebaseSignIn({ options, onSignedIn, customMail=false }: { customMail?:boolean; options: FirebaseOptions; onSignedIn: () => void }) {
   const [email, setEmail] = useState("");
   const [status, setStatus] = useState("");
   const [busy, setBusy] = useState(false);
@@ -58,7 +58,10 @@ export function FirebaseSignIn({ options, onSignedIn }: { options: FirebaseOptio
       else {
         const url = new URL("/", location.origin);
         url.searchParams.set("brindis-login", "1");
-        await sendSignInLinkToEmail(firebaseAuth(options), address, { url: url.href, handleCodeInApp: true });
+        if(customMail && location.origin==="https://brindis-2027-five.vercel.app") {
+          const response=await fetch("/api/login-link",{method:"POST",headers:{"content-type":"application/json","x-brindis":"1"},body:JSON.stringify({email:address})});
+          if(!response.ok)throw new Error("Mail unavailable");
+        } else await sendSignInLinkToEmail(firebaseAuth(options), address, { url: url.href, handleCodeInApp: true });
         try { sessionStorage.setItem(emailKey, address); } catch {}
         setStatus("Si el correo puede recibir el enlace, te va a llegar en unos minutos. Revisá también spam.");
       }
