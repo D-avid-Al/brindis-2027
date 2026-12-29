@@ -66,11 +66,12 @@ function EditStep({d}:{d:Extract<Modal,{kind:"editStep"}>}){
  <div className="actions"><button type="button" className="link" disabled={busy} onClick={()=>show(null)}>Cancelar</button><button className="primary" disabled={busy||!changed||body.trim().length<3}>Guardar cambios</button></div>
  </form>
 }
-function Content({d}:{d:Modal}){
+function Content({d,onLogout}:{d:Modal;onLogout:()=>Promise<void>}){
  const {data,show,busy,act}=useBrindis();const w="wish" in d?d.wish:null;
  const initialTopic=w?.manual ? w.topic||"none" : "auto";
  const [body,type]=useState(w?.body||""),[topic,pick]=useState(initialTopic);
  const normalized=body.trim().replace(/\s+/g," ");
+ if(d.kind==="logout")return <div className="stack"><h2 id="dialog-title">¿Cerrar sesión?</h2><p>Tus deseos seguirán guardados.</p><div className="actions"><button type="button" className="link" disabled={busy} onClick={()=>show(null)}>Cancelar</button><button type="button" className="primary" disabled={busy} onClick={()=>void onLogout()}>{busy?"Cerrando sesión...":"Cerrar sesión"}</button></div></div>;
  if(d.kind==="help")return <About/>;
  if(d.kind==="join")return <Consent circle={d.c}/>;
  if(d.kind==="create")return <Consent topic={d.topic}/>;
@@ -91,11 +92,11 @@ function Content({d}:{d:Modal}){
  <p>{leave?"Se borran tus mensajes y tu alias. Los pasos quedan sin tu nombre. Si sos la última persona, se borra el plan y, si lo creaste, también el círculo. Tu lista sigue intacta.":wish?"Se elimina de tu lista y deja de contar si aportaste su tema.":"Se eliminará para quienes participan en el círculo. Esta acción no se puede deshacer."}</p>
  <div className="actions"><button className="link" onClick={()=>show(null)}>Cancelar</button><button className="primary destructive" disabled={busy} onClick={()=>act(action,leave?"Saliste del círculo.":"Se eliminó correctamente.")}>{leave?"Salir del círculo":wish?"Eliminar deseo":"Eliminar"}</button></div></div>
 }
-export function Dialogs({d,error}:{d:Modal,error:string}){
+export function Dialogs({d,error,onLogout}:{d:Modal,error:string,onLogout:()=>Promise<void>}){
  const {busy,show}=useBrindis();const ref=useRef<HTMLDialogElement>(null);
  useEffect(()=>{const el=ref.current;if(!el)return;el.showModal();return()=>el.close()},[]);
  useEffect(()=>{if(error)ref.current?.querySelector('[role="alert"]')?.scrollIntoView({block:"nearest"})},[error]);
  return <dialog ref={ref} aria-labelledby="dialog-title" onCancel={e=>{e.preventDefault();if(!busy)show(null)}} onClick={e=>{if(e.currentTarget===e.target&&!busy){const rect=e.currentTarget.getBoundingClientRect();if(e.clientX<rect.left||e.clientX>rect.right||e.clientY<rect.top||e.clientY>rect.bottom)show(null)}}}>
- <div className="dialog-inner" onChangeCapture={()=>{if(error&&!busy)show(d)}}><button className="icon close" onClick={()=>show(null)} aria-label="Cerrar" disabled={busy}><X/></button><Content d={d}/>
+ <div className="dialog-inner" onChangeCapture={()=>{if(error&&!busy)show(d)}}><button className="icon close" onClick={()=>show(null)} aria-label="Cerrar" disabled={busy}><X/></button><Content d={d} onLogout={onLogout}/>
  {error&&<p role="alert" className="notice danger">{error}</p>}</div></dialog>
 }

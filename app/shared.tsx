@@ -5,7 +5,7 @@ import type {State,Room,CircleView} from '../lib/service';
 export type Wish=State['wishes'][number];
 export type Screen="home"|"list"|"browse"|"room"|"admin";
 export type Modal=
- |{kind:"help"}
+ |{kind:"help"|"logout"}
  |{kind:"join"|"leave"|"slack",c:CircleView}
  |{kind:"create",topic?:string}
  |{kind:"edit"|"remove"|"tag",wish:Wish}

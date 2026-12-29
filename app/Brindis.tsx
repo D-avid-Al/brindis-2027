@@ -471,13 +471,21 @@ export default function Brindis({ tester = false, showcase = false, aiEnabled=fa
 
   async function logOut() {
     if (!firebase || locked.current) return;
+    locked.current=true;
+    wait(true);
+    warn("");
+    let signedOut=false;
     try {
       const {firebaseAuth} = await import("../lib/firebase-browser");
       await firebaseAuth(firebase).signOut();
-      cover();
+      signedOut=true;
     } catch {
       warn("No pudimos cerrar la sesión. Probá de nuevo.");
+    } finally {
+      locked.current=false;
+      wait(false);
     }
+    if(signedOut)cover();
   }
 
   function go(area: Screen, id?: string) {
@@ -565,7 +573,7 @@ export default function Brindis({ tester = false, showcase = false, aiEnabled=fa
               <Top
                 replay={replayGuide}
                 cover={cover}
-                logOut={firebase ? () => void logOut() : undefined}
+                logOut={firebase ? () => show({kind:"logout"}) : undefined}
               />
               {showcase && <div className="showcase-disclaimer" role="status">{mockTotals?`Simulación · ${mockTotals.reduce((n,t)=>n+t.count,0)} aportes ficticios. Tus pruebas quedan en esta pestaña y no afectan el mural real.`:"Modo demo · Los deseos de prueba se guardan solo en esta pestaña; no se comparten online."} {mockTotals&&<a href="/" style={{color:"inherit",textDecoration:"underline"}}>Volver a la app real</a>}</div>}
               <Deseo
@@ -608,7 +616,7 @@ export default function Brindis({ tester = false, showcase = false, aiEnabled=fa
                 <Brillo /> 2027 · TELUS Digital
               </span>
               {firebase && (
-                <button type="button" className="session-exit" disabled={busy} onClick={() => void logOut()} title="Cerrar sesión" aria-label="Cerrar sesión">
+                <button type="button" className="session-exit" disabled={busy} onClick={() => show({kind:"logout"})} title="Cerrar sesión" aria-label="Cerrar sesión">
                   <LogOut aria-hidden /> <span>Cerrar sesión</span>
                 </button>
               )}
@@ -644,7 +652,7 @@ export default function Brindis({ tester = false, showcase = false, aiEnabled=fa
       {data ? (
         <Context.Provider value={ctx}>
           {scene}
-          {modal && <Dialogs d={modal} error={error} />}
+          {modal && <Dialogs d={modal} error={error} onLogout={logOut} />}
           {guideOpen && stage === "app" && screen === "home" && !modal && <Guia finish={finish} />}
         </Context.Provider>
       ) : (
