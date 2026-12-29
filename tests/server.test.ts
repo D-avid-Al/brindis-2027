@@ -199,3 +199,26 @@ test("Grupo único por tema, enlace protegido y consentimiento actualizado",asyn
  const paused=(await users[0].connections())[0];
  assert.equal(paused.active,false);assert.deepEqual(paused.emails,[]);assert.equal(paused.chatUrl,null);
 });
+
+test("La creación automática guarda un único enlace, no abre un espacio por cada integrante",async()=>{
+ const {db}=world();
+ const user=service(db,{uid:"auto-user",email:"owner@example.com",facilitator:false});
+ const peer=service(db,{uid:"auto-peer",email:"peer@example.com",facilitator:false});
+ await user.mutate({op:"add",body:"Aprender TypeScript",share:true});
+ const join={op:"connect",topic:"typescript",accept:true,scope:"all-topic"};
+ await user.mutate(join);await peer.mutate(join);
+ const original=globalThis.fetch;let calls=0;
+ globalThis.fetch=async(url:RequestInfo|URL,init?:RequestInit)=>{
+  calls++;
+  if(String(url).includes("userinfo"))return Response.json({email:"owner@example.com",email_verified:true});
+  assert.equal(String(url),"https://chat.googleapis.com/v1/spaces:setup");
+  const body=JSON.parse(String(init?.body));assert.deepEqual(body.memberships,[{member:{name:"users/peer@example.com",type:"HUMAN"}}]);
+  return Response.json({name:"spaces/AAAAtest456"});
+ };
+ try{
+  await user.mutate({op:"createGoogleChat",topic:"typescript",accessToken:"ya29.ABCDEFGHIJKLMNOPQRSTUVWXYZ"});
+  assert.equal((await peer.connections())[0].chatUrl,"https://chat.google.com/room/AAAAtest456");
+  await peer.mutate({op:"createGoogleChat",topic:"typescript",accessToken:"ya29.ABCDEFGHIJKLMNOPQRSTUVWXYZ"});
+  assert.equal(calls,2);
+ }finally{globalThis.fetch=original}
+});

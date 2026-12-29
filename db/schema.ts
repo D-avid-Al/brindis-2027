@@ -32,3 +32,7 @@ export const topicConnections = sqliteTable("topic_connections", {
 export const topicConnectionLinks = sqliteTable("topic_connection_links", {
  topic: text("topic").primaryKey(), url: text("url").notNull(), linkedBy: text("linked_by").notNull(), linkedAt: integer("linked_at").notNull()
 });
+
+export const topicChatCreation=sqliteTable("topic_chat_creation",{
+ topic:text("topic").primaryKey(),uid:text("uid").notNull(),requestId:text("request_id").notNull(),reservedAt:integer("reserved_at").notNull()
+});

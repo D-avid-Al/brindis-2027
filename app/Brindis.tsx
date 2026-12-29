@@ -266,7 +266,7 @@ export default function Brindis({ tester = false, showcase = false, aiEnabled=fa
       const res = showcase ? (await import("../lib/showcase")).showcaseRequest(action,mockTotals) : await fetch(url, {
         cache: "no-store",
         headers,
-        signal: AbortSignal.timeout(15000),
+        signal: AbortSignal.timeout(action?.op==="createGoogleChat"?40000:15000),
         ...(action
           ? {
               method: "POST",
@@ -548,6 +548,7 @@ export default function Brindis({ tester = false, showcase = false, aiEnabled=fa
         data,
         room,
         busy,
+        chatConfig:firebase??undefined,
         act: (b: Record<string, unknown>, n?: string) => request(b, undefined, n),
         go,
         show,

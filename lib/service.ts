@@ -2,6 +2,7 @@ import {labelFor,shareableTopic,visibleTotals} from "./temas.ts";
 import {partition} from "./partition.ts";
 import {catalog,demos,privateOnly,fold} from "./afinidad.ts";
 import {buenosAiresDay} from "./time.ts";
+import {ChatCreationError,createGoogleChatSpace} from "./google-chat.ts";
 import {chatSpaceUrl,connectionEmail,type ConnectionView} from "./connections.ts";
 export type Actor={uid:string,facilitator:boolean,email?:string};
 type Json=Record<string,unknown>;
@@ -100,6 +101,39 @@ export function service(db:D1Database, actor: Actor, {previewExamples=false}:{pr
  async function mutate(b:Json):Promise<string|null>{
   const op=b.op; const now=Date.now();
   const id=typeof b.id==="string"?b.id:"";
+  if(op==="createGoogleChat"){
+   const topic=field(b.topic,80),email=connectionEmail(actor.email);
+   if(!email||typeof b.accessToken!=="string")reject("Autorizá Google Chat.",400);
+   const group=(await connections()).find(g=>g.topic===topic&&g.active);
+   if(!group)reject();
+   if(group.chatUrl)return null;
+   // A per-topic lease prevents two people creating separate spaces concurrently.
+   const lease=await run(`INSERT INTO topic_chat_creation(topic,uid,request_id,reserved_at)
+    SELECT ?,?,?,? WHERE NOT EXISTS(SELECT 1 FROM topic_connection_links WHERE topic=?)
+    ON CONFLICT(topic) DO UPDATE SET uid=excluded.uid,request_id=CASE WHEN topic_chat_creation.uid=excluded.uid THEN topic_chat_creation.request_id ELSE excluded.request_id END,reserved_at=excluded.reserved_at
+    WHERE topic_chat_creation.reserved_at<?`,topic,uid,sid(),now,topic,now-120000);
+   if(!lease.meta.changes)reject("Alguien ya está creando el grupo. Esperá un momento.",409);
+   const lock=await first<{request_id:string}>("SELECT request_id FROM topic_chat_creation WHERE topic=? AND uid=?",topic,uid);
+   if(!lock)reject("Volvé a intentar.",409);
+   let url:string;
+   try{
+    url=await createGoogleChatSpace({token:b.accessToken,owner:email,topic,name:group.name,emails:group.emails,requestId:lock.request_id});
+   }catch(e){
+    // A definitive rejection can be retried immediately; an uncertain transport error keeps the lease briefly.
+    if(e instanceof ChatCreationError){
+     await run("UPDATE topic_chat_creation SET reserved_at=0 WHERE topic=? AND uid=?",topic,uid);
+     reject(e.message,e.status)
+    }
+    throw e
+   }
+   const saved=await run(`INSERT INTO topic_connection_links(topic,url,linked_by,linked_at)
+    SELECT ?,?,?,? WHERE EXISTS(SELECT 1 FROM topic_connections WHERE topic=? AND uid=? AND consent_version=1)
+    AND NOT EXISTS(SELECT 1 FROM settings WHERE subject=? AND paused=1)
+    ON CONFLICT(topic) DO NOTHING`,topic,url,uid,now,topic,uid,"t:"+topic);
+   if(!saved.meta.changes)reject("El espacio ya fue creado. Revisá el enlace del grupo.",409);
+   await run("DELETE FROM topic_chat_creation WHERE topic=? AND uid=?",topic,uid);
+   return null
+  }
   if(op==="connect"||op==="disconnect"||op==="linkChat"){
    const topic=field(b.topic,80);
    if(op==="disconnect"){

@@ -1,5 +1,6 @@
 "use client";
 import {createContext,useContext} from 'react';
+import type {FirebaseOptions} from "../lib/firebase-settings";
 import type {State,Room,CircleView} from '../lib/service';
 export type Wish=State['wishes'][number];
 export type Screen="home"|"list"|"browse"|"room"|"admin";
@@ -11,7 +12,7 @@ export type Modal=
  |{kind:"editStep",step:Room["steps"][number],circle:string}
  |{kind:"removeStep"|"deleteNote",id:string,circle:string};
 export type Way={
- data:State,room:Room|null,busy:boolean,
+ data:State,room:Room|null,busy:boolean,chatConfig?:FirebaseOptions,
  act:(b:Record<string,unknown>,toast?:string)=>Promise<boolean>,
  go:(area:Screen,circle?:string)=>void,show:(d:Modal|null)=>void,
  say:(msg:string)=>void,refresh:()=>void
