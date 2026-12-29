@@ -597,7 +597,7 @@ dialog.tour {
 }
 .tour-sheet header { font-size: .82rem; font-weight: 600; color: #67467d; }
 .tour-sheet h2 { font-size: 1.45rem; font-weight: 670; letter-spacing: -.035em; outline: none; }
-.tour-sheet p { margin: 8px 0 18px; font-size: .965rem; line-height: 1.48; color: #594961; }
+.tour-sheet p, .topic-connect .tour-sheet p { margin: 8px 0 18px; font-size: .965rem; line-height: 1.48; color: #594961; }
 .tour-sheet button {
   min-height: 44px;
   gap: 7px;
@@ -616,7 +616,7 @@ dialog.tour {
 @media (max-width: 420px), (max-height: 480px) {
   .tour-sheet > div { padding: 2px 16px 15px; }
   .tour-sheet h2 { font-size: 1.29rem; }
-  .tour-sheet p { margin: 6px 0 13px; font-size: .91rem; }
+  .tour-sheet p, .topic-connect .tour-sheet p { margin: 6px 0 13px; font-size: .91rem; }
   .tour-sheet button { font-size: .86rem; }
 }
 @media (prefers-reduced-motion: no-preference) {
