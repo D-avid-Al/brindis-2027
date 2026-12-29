@@ -1,5 +1,5 @@
 "use client";
-import { useRef, useState, type CSSProperties } from "react";
+import { useEffect, useMemo, useRef, useState, type CSSProperties } from "react";
 import {
   ArrowLeft,
   ArrowUpRight,
@@ -36,7 +36,8 @@ import {
   UsersRound,
   Waves,
 } from "lucide-react";
-import { labelFor, prominence } from "../lib/temas";
+import { labelFor } from "../lib/temas";
+import { packMural } from "../lib/mural-layout";
 import { useBrindis, Count, type Wish } from "./shared";
 import type { CircleView } from "../lib/service";
 
@@ -258,8 +259,8 @@ export function Recommendation({
   );
 }
 
-const previewSize = 9;
-const muralColors = ["#cdf495", "#e2c7ff", "#fff0d0", "#a8e3ed", "#f4c1dd"];
+const previewSize = 18;
+const muralColors = ["#cdf495", "#d6b4ff", "#ffd887", "#8dd9f1", "#f3a6d2", "#9de4bd", "#f9f0db"];
 
 function muralColor(id: string) {
   // A topic keeps its colour even when the number of votes changes.
@@ -280,8 +281,28 @@ export function Mural({
   const { data: { totals }, busy, refresh } = useBrindis();
   const [expanded, setExpanded] = useState(false);
   const firstExtra = useRef<HTMLButtonElement>(null);
+  const cloud = useRef<HTMLUListElement>(null);
+  const visible = useMemo(()=>expanded?totals:totals.slice(0,previewSize),[totals,expanded]);
+  const [layout,setLayout]=useState(()=>packMural(visible,320));
+  useEffect(()=>{
+    const el=cloud.current;
+    if(!el||hidden)return;
+    let active=true,lastWidth=0;
+    const canvas=document.createElement("canvas").getContext("2d");
+    const family=getComputedStyle(el).getPropertyValue("--st-sans").trim()||getComputedStyle(el).fontFamily;
+    const render=(force=false)=>{
+      if(!active)return;
+      const w=Math.floor(el.clientWidth);
+      if(!w||(!force&&w===lastWidth))return;
+      lastWidth=w;
+      setLayout(packMural(visible,w,canvas?(text,size)=>{canvas.font=`650 ${size}px ${family}`;return canvas.measureText(text).width}:undefined));
+    };
+    render(true);
+    const observer=new ResizeObserver(()=>render());observer.observe(el);
+    void document.fonts?.ready.then(()=>render(true));
+    return ()=>{active=false;observer.disconnect()};
+  },[visible,hidden]);
   const empty = totals.length === 0;
-  const peak = Math.max(0, ...totals.map((topic) => topic.count));
   const contributions = totals.reduce((sum, topic) => sum + topic.count, 0);
   return (
     <section className="mural" hidden={hidden} aria-labelledby="mural-heading">
@@ -317,23 +338,20 @@ export function Mural({
               <span aria-hidden="true">·</span>
               <span><Count n={contributions} word="aporte" /></span>
             </p>
-            <ul className="mural-topics" id="mural-topics" aria-label="Nube de temas compartidos">
-              {totals.map(({ id, name, count }, index) => {
-                // A bounded logarithmic scale preserves minority labels at a legible size.
-                const relative = peak <= 1 ? .28 : prominence(count, peak) / prominence(peak, peak);
-                const weight = totals.length === 1 ? .94 : .15 + relative * (totals.length > 6 ? .68 : .85);
-                const scale = { "--weight": weight, "--topic-tone": muralColor(id) } as CSSProperties;
+            <ul className="mural-topics mural-cloud" ref={cloud} id="mural-topics" aria-label="Nube de temas compartidos" style={{height:layout.height}}>
+              {layout.words.filter(w=>visible.some(t=>t.id===w.id)).map(({ id, name, count, font, left, top, width, height, horizontalWidth, horizontalHeight, vertical, wrapped }, index) => {
+                const position={left,top,width,height,"--topic-tone":muralColor(id),"--cloud-size":`${font}px`,"--cloud-width":`${horizontalWidth}px`,"--cloud-height":`${horizontalHeight}px`,"--cloud-angle":vertical?"-90deg":"0deg"} as CSSProperties;
                 return (
-                  <li key={id} style={scale} hidden={!expanded && index >= previewSize}>
+                  <li key={id} style={position} className={wrapped?"cloud-wrap":undefined}>
                     <button
                       type="button"
                       ref={index === previewSize ? firstExtra : undefined}
                       disabled={busy}
                       aria-label={name + ", " + count + (count === 1 ? " persona" : " personas") + ". Ver tema"}
+                      title={count+(count===1?" persona":" personas")}
                       onClick={() => choose(id)}
                     >
                       <strong>{name}</strong>
-                      <span className="topic-count"><Count n={count} word="persona" /></span>
                     </button>
                   </li>
                 );
