@@ -11,6 +11,24 @@ function parameter(value: unknown): Parameter {
   throw new Error("Unsupported database parameter");
 }
 
+// The REST API accepts string parameters. Preserve SQLite NULL and number semantics
+// by changing only static SQL placeholders, never interpolating user text.
+function wire(query: Query): {sql:string; params:string[]} {
+  const params:string[]=[];
+  let i=0;
+  const sql=query.sql.replace(/'([^']|'')*'|"([^"]|"")*"|`([^`]|``)*`|\[[^\]]*\]|--[^\r\n]*|\/\*[\s\S]*?\*\/|\?/g, part=>{
+    if(part!=="?") return part;
+    if(i>=query.params.length) throw new Error("Missing database parameter");
+    const value=query.params[i++];
+    if(value===null) return "NULL";
+    params.push(String(value));
+    if(typeof value==="number") return Number.isSafeInteger(value)?"CAST(? AS INTEGER)":"CAST(? AS REAL)";
+    return "?";
+  });
+  if(i!==query.params.length) throw new Error("Unexpected database parameter");
+  return {sql,params};
+}
+
 export function createRemoteD1(config: Config, request: typeof fetch = fetch): D1Database {
   if (!/^[a-f0-9]{32}$/i.test(config.accountId) || !/^[a-f0-9-]{36}$/i.test(config.databaseId) || !config.apiToken.trim()) {
     throw new Error("Invalid D1 configuration");
@@ -22,7 +40,7 @@ export function createRemoteD1(config: Config, request: typeof fetch = fetch): D
     const response = await request(url, {
       method: "POST",
       headers: { authorization: `Bearer ${config.apiToken}`, "content-type": "application/json" },
-      body: JSON.stringify(queries.length === 1 ? queries[0] : { batch: queries }),
+      body: JSON.stringify(queries.length === 1 ? wire(queries[0]) : { batch: queries.map(wire) }),
       cache: "no-store",
       signal: AbortSignal.timeout(12000),
     });

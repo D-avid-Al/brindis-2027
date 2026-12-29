@@ -16,6 +16,7 @@ test("Vercel transport preserves private wishes, parameter values and batch requ
     const body = JSON.parse(String(init?.body));
     const batch = body.batch ?? [body];
     calls.push(batch);
+    assert.ok(batch.every((q: {params:unknown[]})=>q.params.every(p=>typeof p==="string")));
     sqlite.exec("BEGIN");
     try {
       const result = batch.map((q: { sql: string; params: SQLInputValue[] }) => {
@@ -38,8 +39,10 @@ test("Vercel transport preserves private wishes, parameter values and batch requ
   assert.equal((await a.snapshot()).wishes.length, 1);
   await a.mutate({ op: "contribute", id: wish.id, topic: "english", accept: true });
   assert.equal((await b.snapshot()).totals[0].count, 1);
-  assert.ok(calls.some(batch => batch.some(q => q.params.includes(null))));
-  await db.batch([db.prepare("SELECT ? AS n").bind(1), db.prepare("SELECT ? AS n").bind(2)]);
+  assert.ok(calls.some(batch => batch.some(q => q.sql.includes("NULL"))));
+  const results = await db.batch([db.prepare("SELECT ? AS n, '?' AS literal").bind(1), db.prepare("SELECT ? AS n").bind(2)]);
+  assert.equal((results[0].results[0] as {n:number;literal:string}).n,1);
+  assert.equal((results[0].results[0] as {n:number;literal:string}).literal,"?");
   assert.ok(calls.some(batch => batch.length === 2));
 });
 
