@@ -341,3 +341,35 @@ test("El primer integrante puede guardar un enlace manual y el organizador no lo
  assert.equal((await b.connections())[0].chatUrl,"https://chat.google.com/room/AAAmanual");
  assert.equal((await b.connections())[0].canEditLink,false);
 });
+
+test("Organizador personal: solo invita a quienes autorizaron la cuenta personal",async()=>{
+ const {db}=world();
+ const {chatQueue,organizeChat}=await import("../lib/chat-organizer.ts");
+ const a=service(db,{uid:"old-participant",email:"old@example.com",facilitator:false});
+ const b=service(db,{uid:"new-participant",email:"new@example.com",facilitator:false});
+ await a.mutate({op:"add",body:"Aprender TypeScript",share:true});
+ const join={op:"connect",topic:"typescript",accept:true,scope:"all-topic"};
+ await a.mutate(join);
+ assert.equal((await a.connections())[0].personalOrganizerAccepted,false);
+ assert.deepEqual(await chatQueue(db,2),[]);
+ await b.mutate({...join,scope:"personal-organizer"});
+ assert.equal((await b.connections())[0].personalOrganizerAccepted,true);
+ assert.equal((await a.connections())[0].count,2);
+ assert.deepEqual((await chatQueue(db,2)).map(x=>x.count),[1]);
+ const original=globalThis.fetch;let calls=0;
+ globalThis.fetch=async(url,init)=>{
+  if(String(url).includes("userinfo"))return Response.json({email:"organizer@gmail.com",email_verified:true});
+  calls++;const body=JSON.parse(String(init?.body));
+  assert.equal(body.space.externalUserAllowed,undefined);
+  assert.deepEqual(body.memberships,[{member:{name:"users/new@example.com",type:"HUMAN"}}]);
+  return Response.json({name:"spaces/AAAConsumer"});
+ };
+ try{
+  const args={uid:"organizer",email:"organizer@gmail.com",token:"ya29.ABCDEFGHIJKLMNOPQRSTUVWXYZ",topic:"typescript",consumerAccount:true};
+  assert.equal((await organizeChat(db,args)).state,"created");
+  assert.equal(calls,1);assert.deepEqual(await chatQueue(db,2),[]);
+  await a.mutate({...join,scope:"personal-organizer"});
+  assert.equal((await a.connections())[0].personalOrganizerAccepted,true);
+  assert.equal((await a.connections())[0].chatUrl,"https://chat.google.com/room/AAAConsumer");
+ }finally{globalThis.fetch=original}
+});

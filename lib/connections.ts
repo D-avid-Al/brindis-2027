@@ -8,6 +8,7 @@ export type ConnectionView = {
   simulation?: boolean;
   chatUrl?:string|null;
   canEditLink?:boolean;
+  personalOrganizerAccepted?:boolean;
 };
 
 export function connectionEmail(input: unknown): string | null {

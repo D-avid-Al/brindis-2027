@@ -14,8 +14,7 @@ async function request(req:Request){
   const db=configuredD1();
   if(!db)return send({error:"La base todavía no está disponible."},503);
   const facilitator=!!process.env.BRINDIS_FACILITATOR_EMAIL && user.email.toLowerCase()===process.env.BRINDIS_FACILITATOR_EMAIL.trim().toLowerCase();
-  const organizer=!!process.env.BRINDIS_CHAT_ORGANIZER_EMAIL&&user.email.toLowerCase()===process.env.BRINDIS_CHAT_ORGANIZER_EMAIL.trim().toLowerCase();
-  const api=service(db,{uid:user.userId,facilitator,email:user.email},{previewExamples:process.env.NODE_ENV==="development",allowAutomaticChat:organizer||process.env.BRINDIS_CHAT_AUTO_PUBLIC==="1",reviewWish:configuredWishReviewer()});
+  const api=service(db,{uid:user.userId,facilitator,email:user.email},{previewExamples:process.env.NODE_ENV==="development",allowAutomaticChat:false,reviewWish:configuredWishReviewer()});
   if(req.method==="GET"&&new URL(req.url).searchParams.get("connections")==="1")return send({connections:await api.connections()});
   let id=new URL(req.url).searchParams.get("circle");
   if(req.method==="POST"){
@@ -23,6 +22,7 @@ async function request(req:Request){
    const text=await req.text();if(text.length>4096)return send({error:"Texto demasiado largo."},413);
    let body;try{body=JSON.parse(text)}catch{return send({error:"Revisá los datos."},400)}
    if(!body||typeof body!=="object"||Array.isArray(body))return send({error:"Revisá los datos."},400);
+   if(body.op==="createGoogleChat")return send({error:"Usá el organizador autorizado."},403);
    id=await api.mutate(body);
   }
   const room=id?await api.room(id):null;

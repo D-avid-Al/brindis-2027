@@ -36,20 +36,20 @@ export function service(db:D1Database, actor: Actor, {previewExamples=false,allo
  const member=async(c:string)=>first<{alias:string}>("SELECT alias FROM members WHERE circle=? AND uid=?",c,uid);
  const paused=async(...keys:string[])=>!!await first("SELECT subject FROM settings WHERE paused=1 AND subject IN ("+keys.map(()=>"?").join(",")+")",...keys);
  async function connections(){
-  const rows=await all<{topic:string,cohort:number,email:string,own:number,name:string|null,paused:number|null,url:string|null,editLink:number}>(
-   `SELECT mine.topic,mine.cohort,peer.email,peer.uid=? AS own,a.name,s.paused,l.url,
-     CASE WHEN l.linked_by LIKE 'managed:%' THEN 0 WHEN l.linked_by=? OR NOT EXISTS(SELECT 1 FROM topic_connections member WHERE member.topic=mine.topic AND member.uid=l.linked_by AND member.consent_version=1) THEN 1 ELSE 0 END AS editLink
-     FROM topic_connections mine JOIN topic_connections peer ON peer.topic=mine.topic AND peer.consent_version=1
+  const rows=await all<{topic:string,cohort:number,email:string,own:number,name:string|null,paused:number|null,url:string|null,editLink:number,personalConsent:number}>(
+   `SELECT mine.topic,mine.cohort,peer.email,peer.uid=? AS own,mine.consent_version>=2 AS personalConsent,a.name,s.paused,l.url,
+     CASE WHEN l.linked_by LIKE 'managed:%' THEN 0 WHEN l.linked_by=? OR NOT EXISTS(SELECT 1 FROM topic_connections member WHERE member.topic=mine.topic AND member.uid=l.linked_by AND member.consent_version>=1) THEN 1 ELSE 0 END AS editLink
+     FROM topic_connections mine JOIN topic_connections peer ON peer.topic=mine.topic AND peer.consent_version>=1
      LEFT JOIN ai_topics a ON a.id=mine.topic LEFT JOIN settings s ON s.subject='t:'||mine.topic
      LEFT JOIN topic_connection_links l ON l.topic=mine.topic
-     WHERE mine.uid=? AND mine.consent_version=1 ORDER BY mine.topic,peer.joined_at,peer.uid`,uid,uid,uid);
+     WHERE mine.uid=? AND mine.consent_version>=1 ORDER BY mine.topic,peer.joined_at,peer.uid`,uid,uid,uid);
   const groups:ConnectionView[]=[];
   for(const row of rows){
    let group=groups.find(g=>g.topic===row.topic);
    if(!group){
     const name=labelFor(row.topic,row.name?[{id:row.topic,name:row.name}]:[]);
     const active=!!name&&!row.paused;
-    group={topic:row.topic,name:name??"Tema del mural",cohort:1,count:0,emails:[],active,chatUrl:active?chatSpaceUrl(row.url):null,canEditLink:active&&!!row.editLink};
+    group={topic:row.topic,name:name??"Tema del mural",cohort:1,count:0,emails:[],active,chatUrl:active?chatSpaceUrl(row.url):null,canEditLink:active&&!!row.editLink,personalOrganizerAccepted:!!row.personalConsent};
     groups.push(group)
    }
    group.count++;
@@ -152,7 +152,7 @@ export function service(db:D1Database, actor: Actor, {previewExamples=false,allo
     throw e
    }
    const saved=await run(`INSERT INTO topic_connection_links(topic,url,linked_by,linked_at)
-    SELECT ?,?,?,? WHERE EXISTS(SELECT 1 FROM topic_connections WHERE topic=? AND uid=? AND consent_version=1)
+    SELECT ?,?,?,? WHERE EXISTS(SELECT 1 FROM topic_connections WHERE topic=? AND uid=? AND consent_version>=1)
     AND NOT EXISTS(SELECT 1 FROM settings WHERE subject=? AND paused=1)
     ON CONFLICT(topic) DO NOTHING`,topic,url,uid,now,topic,uid,"t:"+topic);
    if(!saved.meta.changes)reject("El espacio ya fue creado. Revisá el enlace del grupo.",409);
@@ -162,30 +162,31 @@ export function service(db:D1Database, actor: Actor, {previewExamples=false,allo
   if(op==="connect"||op==="disconnect"||op==="linkChat"){
    const topic=field(b.topic,80);
    if(op==="disconnect"){
-    await db.batch([prep("DELETE FROM topic_connections WHERE topic=? AND uid=?",topic,uid),prep("DELETE FROM topic_connection_links WHERE topic=? AND linked_by NOT LIKE 'managed:%' AND NOT EXISTS(SELECT 1 FROM topic_connections WHERE topic=? AND consent_version=1)",topic,topic)]);
+    await db.batch([prep("DELETE FROM topic_connections WHERE topic=? AND uid=?",topic,uid),prep("DELETE FROM topic_connection_links WHERE topic=? AND linked_by NOT LIKE 'managed:%' AND NOT EXISTS(SELECT 1 FROM topic_connections WHERE topic=? AND consent_version>=1)",topic,topic)]);
     return null
    }
    if(op==="linkChat"){
     const url=chatSpaceUrl(b.url);
     if(!url)reject("Pegá el enlace de un espacio de Google Chat.",400);
     const changed=await run(`INSERT INTO topic_connection_links(topic,url,linked_by,linked_at)
-      SELECT ?,?,?,? WHERE EXISTS(SELECT 1 FROM topic_connections WHERE topic=? AND uid=? AND consent_version=1)
+      SELECT ?,?,?,? WHERE EXISTS(SELECT 1 FROM topic_connections WHERE topic=? AND uid=? AND consent_version>=1)
         AND NOT EXISTS(SELECT 1 FROM settings WHERE subject=? AND paused=1)
       ON CONFLICT(topic) DO UPDATE SET url=excluded.url,linked_by=excluded.linked_by,linked_at=excluded.linked_at
-      WHERE topic_connection_links.linked_by NOT LIKE 'managed:%' AND (topic_connection_links.linked_by=excluded.linked_by OR NOT EXISTS(SELECT 1 FROM topic_connections WHERE topic=excluded.topic AND uid=topic_connection_links.linked_by AND consent_version=1))`,
+      WHERE topic_connection_links.linked_by NOT LIKE 'managed:%' AND (topic_connection_links.linked_by=excluded.linked_by OR NOT EXISTS(SELECT 1 FROM topic_connections WHERE topic=excluded.topic AND uid=topic_connection_links.linked_by AND consent_version>=1))`,
      topic,url,uid,now,topic,uid,"t:"+topic);
     if(!changed.meta.changes)reject("Solo quienes participan y administran el enlace pueden cambiarlo.",403);
     return null
    }
    const email=connectionEmail(actor.email);
-   if(!email||b.accept!==true||b.scope!=="all-topic")reject("Confirmá que querés compartir tu correo con el grupo del tema.",400);
+   if(!email||b.accept!==true||(b.scope!=="all-topic"&&b.scope!=="personal-organizer"))reject("Confirmá que querés compartir tu correo con el grupo del tema.",400);
+   const consent=b.scope==="personal-organizer"?2:1;
    const ai=await first<{id:string,name:string}>("SELECT id,name FROM ai_topics WHERE id=?",topic);
    if(!labelFor(topic,ai?[ai]:[]))reject("Este tema no está disponible.",404);
    // Old six-person consent never expands automatically. Rejoining explicitly upgrades it.
    const result=await run(`INSERT INTO topic_connections(topic,uid,email,cohort,joined_at,consent_version)
-    SELECT ?,?,?,1,?,1 WHERE EXISTS(SELECT 1 FROM wishes WHERE shared_topic=?)
+    SELECT ?,?,?,1,?,? WHERE EXISTS(SELECT 1 FROM wishes WHERE shared_topic=?)
       AND NOT EXISTS(SELECT 1 FROM settings WHERE subject=? AND paused=1)
-    ON CONFLICT(topic,uid) DO UPDATE SET email=excluded.email,cohort=1,consent_version=1`,topic,uid,email,now,topic,"t:"+topic);
+    ON CONFLICT(topic,uid) DO UPDATE SET email=excluded.email,cohort=1,consent_version=MAX(topic_connections.consent_version,excluded.consent_version)`,topic,uid,email,now,consent,topic,"t:"+topic);
    if(!result.meta.changes)reject("El tema ya no está disponible.",409);
    return null
   }

@@ -9,10 +9,9 @@ export async function POST(req:Request){
   const auth=authSettings({...process.env,BRINDIS_AUTH_PROVIDER:"firebase"});
   if(auth.mode!=="firebase"||!auth.options)return send({error:"Acceso no configurado."},503);
   const user=await verifyFirebaseIdentity(req.headers.get("authorization"),auth.options.projectId);
-  const organizer=process.env.BRINDIS_CHAT_ORGANIZER_EMAIL?.trim().toLowerCase();
   const personal=process.env.BRINDIS_CHAT_PILOT_EMAIL?.trim().toLowerCase();
   const isPersonal=!!personal&&user?.email.toLowerCase()===personal;
-  if(!user||(!isPersonal&&(!organizer||user.email.toLowerCase()!==organizer)))return send({error:"Ingresá con la cuenta organizadora autorizada."},403);
+  if(!user||!isPersonal)return send({error:"Ingresá con la cuenta organizadora autorizada."},403);
   const raw=await req.text();
   if(raw.length>4096)return send({error:"Solicitud no permitida."},400);
   const {accessToken}=JSON.parse(raw);

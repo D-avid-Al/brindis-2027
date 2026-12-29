@@ -32,7 +32,7 @@ export function showcaseRequest(action?: Record<string, unknown>, mockTotals:Top
   const body=typeof action?.body==="string"?action.body.trim().replace(/\s+/g," "):"";
   if((action?.op==="add"||action?.op==="edit")&&wishes.some(w=>w.id!==own?.id&&w.body.toLocaleLowerCase("es")===body.toLocaleLowerCase("es")))return Response.json({error:"Ya tenés ese deseo guardado."},{status:409});
   const joined=readConnections();
-  if(action?.op==="connect"&&action.accept===true&&action.scope==="all-topic"&&typeof action.topic==="string"&&(mockTotals.some(t=>t.id===action.topic)||wishes.some(w=>w.sharedTopic===action.topic))){if(!joined.includes(action.topic))joined.push(action.topic);saveConnections(joined)}
+  if(action?.op==="connect"&&action.accept===true&&(action.scope==="all-topic"||action.scope==="personal-organizer")&&typeof action.topic==="string"&&(mockTotals.some(t=>t.id===action.topic)||wishes.some(w=>w.sharedTopic===action.topic))){if(!joined.includes(action.topic))joined.push(action.topic);saveConnections(joined)}
   else if(action?.op==="disconnect"){saveConnections(joined.filter(t=>t!==action.topic));if(typeof action.topic==="string")writeLink(action.topic,null);}
   else if(action?.op==="linkChat"&&typeof action.topic==="string"&&joined.includes(action.topic)){const url=chatSpaceUrl(action.url);if(!url)return Response.json({error:"Pegá el enlace de un espacio de Google Chat."},{status:400});writeLink(action.topic,url); }
   else if(action?.op==="add" && body.length>=3 && body.length<=240){
@@ -60,7 +60,7 @@ export function showcaseRequest(action?: Record<string, unknown>, mockTotals:Top
   const counts=new Map(mockTotals.map(t=>[t.id,{...t}]));
   for(const t of ownTotals){const before=counts.get(t.id);counts.set(t.id,before?{...before,count:before.count+t.count}:t)}
   const totals=[...counts.values()].sort((a,b)=>b.count-a.count||a.name.localeCompare(b.name,"es"));
-  const connections:ConnectionView[]=readConnections().map(topic=>({topic,name:totals.find(t=>t.id===topic)?.name??"Tema del mural",cohort:1,count:1+Math.floor((mockTotals.find(t=>t.id===topic)?.count??0)/2),emails:[],active:true,simulation:true,chatUrl:readLink(topic),canEditLink:true}));
+  const connections:ConnectionView[]=readConnections().map(topic=>({topic,name:totals.find(t=>t.id===topic)?.name??"Tema del mural",cohort:1,count:1+Math.floor((mockTotals.find(t=>t.id===topic)?.count??0)/2),emails:[],active:true,simulation:true,chatUrl:readLink(topic),canEditLink:true,personalOrganizerAccepted:true}));
   const state:State={facilitator:false,canAutoCreateChat:false,wishes:grouped.wishes.map((w,i)=>({...w,sharedTopic:wishes[i].sharedTopic,aiPending:false})),circles:[],topics:grouped.topics,totals,connections};
   return Response.json({state,room:null});
 }
