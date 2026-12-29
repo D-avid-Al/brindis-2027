@@ -142,7 +142,6 @@ export function Deseo({
   const [selected, showTopics] = useState<string | null>(null);
   const [saving, setSaving] = useState(false);
   const [share, setShare] = useState(true);
-  const [aiReview,setAiReview]=useState(false);
   const [labOpen, setLabOpen] = useState(false);
   const wish = data.wishes.find((w) => w.id === result);
   const current = wish?.id || selected;
@@ -206,7 +205,7 @@ export function Deseo({
     if (!valid) return;
     setSaving(true);
     setLabOpen(false);
-    const ok = await act({ op: "add", body, share, aiReview:aiEnabled&&share&&aiReview });
+    const ok = await act({ op: "add", body, share, aiReview:aiEnabled&&share });
     setSaving(false);
     if (ok) {
       showTopics(null);
@@ -294,15 +293,15 @@ export function Deseo({
                 }
               }}
             />
-            <button type="submit" aria-label="Guardar deseo" disabled={!valid}>
-              Guardar <ArrowRight aria-hidden />
+            <button type="submit" aria-label={aiEnabled&&share?"Guardar deseo y sumar al mural con clasificación IA":"Guardar deseo"} disabled={!valid}>
+              {aiEnabled&&share?"Guardar y sumar":"Guardar"} <ArrowRight aria-hidden />
             </button>
           </div>
           <div className="composer-help">
             <p id="wish-hint">
               <LockKeyhole aria-hidden />
               <span aria-live="polite">
-                {tooShort ? "Escribí al menos 3 caracteres." : "Tu frase y tu nombre quedan privados."}
+                {tooShort ? "Escribí al menos 3 caracteres." : "Tu frase y tu nombre no se publican."}
               </span>
               {value.length > 199 && <span>{value.length}/240</span>}
             </p>
@@ -319,8 +318,7 @@ export function Deseo({
               />
             )}
           </div>
-          <label className="auto-share-control"><input type="checkbox" checked={share} disabled={busy||saving||guiding} onChange={e=>setShare(e.target.checked)}/><span>Sumar el tema al mural automáticamente <small>· Sin publicar tu frase ni tu nombre</small></span></label>
-          {aiEnabled&&share&&<label className="auto-share-control"><input type="checkbox" checked={aiReview} disabled={busy||saving||guiding} onChange={e=>setAiReview(e.target.checked)}/><span>Permitir revisión de mi deseo por IA generativa <small>· Para mejorar la categoría, sin nombre ni correo. Opcional.</small></span></label>}
+          <label className="auto-share-control"><input type="checkbox" checked={share} disabled={busy||saving||guiding} onChange={e=>setShare(e.target.checked)}/><span>Sumar el tema al mural automáticamente <small>{aiEnabled?"· Al guardar y sumar, autorizás la clasificación por IA del texto, sin nombre ni correo. Desactivá para guardar en privado.":"· Sin publicar tu frase ni tu nombre"}</small></span></label>
         </form>
       )}
       {tester && labOpen && normalHome && (
