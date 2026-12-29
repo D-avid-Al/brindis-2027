@@ -255,3 +255,12 @@ test("IA al guardar no sobreescribe una revocación durante la inferencia",async
  assert.equal((await a.snapshot()).wishes[0].sharedTopic,null);
  assert.equal(sqlite.prepare("SELECT COUNT(*) AS n FROM ai_topics").get()?.n,0);
 });
+test("El organizador puede crear chat sin permisos de facilitación y los demás no", async()=>{
+ const {db}=world();
+ const a=service(db,{uid:"organizer",email:"organizer@example.com",facilitator:false},{allowAutomaticChat:true});
+ const b=service(db,{uid:"participant",email:"participant@example.com",facilitator:false});
+ assert.equal((await a.snapshot()).facilitator,false);
+ assert.equal((await a.snapshot()).canAutoCreateChat,true);
+ assert.equal((await b.snapshot()).canAutoCreateChat,false);
+ await assert.rejects(()=>b.mutate({op:"createGoogleChat",topic:"typescript",accessToken:"fake"}),Refused);
+});

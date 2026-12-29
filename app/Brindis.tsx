@@ -491,7 +491,7 @@ export default function Brindis({ tester = false, showcase = false, aiEnabled=fa
         data,
         room,
         busy,
-        chatConfig:(data.facilitator||chatAutoPublic)?firebase??undefined:undefined,
+        chatConfig:(data.canAutoCreateChat||data.facilitator||chatAutoPublic)?firebase??undefined:undefined,
         act: (b: Record<string, unknown>, n?: string) => request(b, undefined, n),
         go,
         show,

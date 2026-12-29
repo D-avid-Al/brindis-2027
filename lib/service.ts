@@ -89,7 +89,7 @@ export function service(db:D1Database, actor: Actor, {previewExamples=false,allo
     paused:!!entry?.paused,disabled,tip:mine||facilitator?entry?.tip||null:null,
     stats:facilitator||mine?{total:s?.total||0,done:s?.done||0,late:s?.late||0,free:s?.free||0}:null}
   }).filter(c=>!c.disabled||c.alias||facilitator);
-  return {facilitator,wishes,circles,topics:choices,totals,connections:joinedConnections}
+  return {facilitator,canAutoCreateChat:facilitator||allowAutomaticChat,wishes,circles,topics:choices,totals,connections:joinedConnections}
  }
  async function room(id:string){
   if(!await member(id))reject();

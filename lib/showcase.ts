@@ -61,6 +61,6 @@ export function showcaseRequest(action?: Record<string, unknown>, mockTotals:Top
   for(const t of ownTotals){const before=counts.get(t.id);counts.set(t.id,before?{...before,count:before.count+t.count}:t)}
   const totals=[...counts.values()].sort((a,b)=>b.count-a.count||a.name.localeCompare(b.name,"es"));
   const connections:ConnectionView[]=readConnections().map(topic=>({topic,name:totals.find(t=>t.id===topic)?.name??"Tema del mural",cohort:1,count:1+Math.floor((mockTotals.find(t=>t.id===topic)?.count??0)/2),emails:[],active:true,simulation:true,chatUrl:readLink(topic),canEditLink:true}));
-  const state:State={facilitator:false,wishes:grouped.wishes.map((w,i)=>({...w,sharedTopic:wishes[i].sharedTopic,aiPending:false})),circles:[],topics:grouped.topics,totals,connections};
+  const state:State={facilitator:false,canAutoCreateChat:false,wishes:grouped.wishes.map((w,i)=>({...w,sharedTopic:wishes[i].sharedTopic,aiPending:false})),circles:[],topics:grouped.topics,totals,connections};
   return Response.json({state,room:null});
 }

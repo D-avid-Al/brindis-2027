@@ -19,7 +19,7 @@ export function DemoMural({rows}:{rows:MockWish[]}){
     }
     return Array.from(groups,([id,{name,people}])=>({id,name,count:people.size})).sort((a,b)=>b.count-a.count||a.name.localeCompare(b.name,"es"));
   },[sorted]);
-  const state:State={facilitator:false,wishes:[],circles:[],topics:[],totals,connections:[]};
+  const state:State={facilitator:false,canAutoCreateChat:false,wishes:[],circles:[],topics:[],totals,connections:[]};
   const target=totals.find(t=>t.id===selected);
   const examples=sorted.filter(w=>w.topic===selected).slice(-4);
   const people=new Set(sorted.map(w=>w.participant)).size;
