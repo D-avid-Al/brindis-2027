@@ -71,8 +71,9 @@ export function FirebaseSignIn({ options, onSignedIn }: { options: FirebaseOptio
     setBusy(true);
     setStatus("");
     try { await signInWithPopup(firebaseAuth(options), new GoogleAuthProvider()); callback.current(); }
-    catch {
-      setStatus("No se pudo completar el acceso con Google. Permití la ventana emergente o probá con tu correo.");
+    catch (error) {
+      const code = typeof error === "object" && error && "code" in error && typeof error.code === "string" && /^auth\/[a-z-]+$/.test(error.code) ? error.code : "auth/unknown";
+      setStatus("No se pudo completar el acceso con Google (" + code + "). Permití la ventana emergente o probá con tu correo.");
     } finally { setBusy(false); }
   }
 
