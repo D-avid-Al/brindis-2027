@@ -63,7 +63,7 @@ export default function Organizer({config}:{config:FirebaseOptions}){
   }catch{setBusy(false);setStatus("No se pudo autorizar. Abrí este enlace en Chrome.");}
  }
  return <main className="secondary"><section className="wrap pages" style={{maxWidth:700,paddingTop:52}}>
-  <h1>Organizador de grupos</h1><p>Se crea un espacio por tema cuando hay al menos dos personas anotadas. El enlace se comparte con quienes se anotaron al tema. Los integrantes posteriores pueden requerir una invitación en Google Chat.</p>
+  <h1>Organizador de grupos</h1><p>Se crea un espacio por tema desde que se anota la primera persona. El enlace se comparte con quienes se anotaron al tema. Los integrantes posteriores pueden requerir una invitación en Google Chat.</p>
   <p>Mantené esta pestaña abierta. La autorización de Google dura aproximadamente una hora y no guardamos tu token.</p>
   <div className="actions">{active?<><button className="primary" onClick={()=>{failed.current.clear();void process()}}>Revisar ahora</button><button className="outline" onClick={()=>void stop()}>Detener</button></>:<button className="primary" disabled={busy} onClick={()=>void start()}>{busy?"Autorizando…":"Activar creación automática"}</button>}</div>
   <p role="status">{status}</p>{runs.length>0&&<ul>{runs.map((r,i)=><li key={i}><strong>{r.name}</strong> {r.url?<a target="_blank" rel="noopener noreferrer" href={r.url}>Abrir grupo creado</a>:r.error}</li>)}</ul>}

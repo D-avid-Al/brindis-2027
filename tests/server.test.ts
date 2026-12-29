@@ -272,7 +272,7 @@ test("Organizador: crea un solo espacio por tema, solo invitados que aceptaron",
  await a.mutate({op:"add",body:"Aprender TypeScript",share:true});
  const join={op:"connect",topic:"typescript",accept:true,scope:"all-topic"};
  await a.mutate(join);
- assert.deepEqual(await chatQueue(db),[]);
+ assert.deepEqual((await chatQueue(db)).map(x=>x.count),[1]);
  await b.mutate(join);
  sqlite.prepare("INSERT INTO topic_connections(topic,uid,email,cohort,joined_at,consent_version) VALUES(?,?,?,?,?,0)").run("typescript","old","old@example.com",1,1);
  assert.deepEqual((await chatQueue(db)).map(x=>x.count),[2]);
@@ -293,5 +293,35 @@ test("Organizador: crea un solo espacio por tema, solo invitados que aceptaron",
   await assert.rejects(()=>a.mutate({op:"linkChat",topic:"typescript",url:"https://chat.google.com/room/AAAOther"}),Refused);
   await organizeChat(db,args);assert.equal(createCalls,1);
   assert.deepEqual(await chatQueue(db),[]);
+ }finally{globalThis.fetch=original}
+});
+
+test("Organizador: crea espacio desde el primer integrante y conserva el mismo enlace",async()=>{
+ const {db}=world();
+ const {chatQueue,organizeChat}=await import("../lib/chat-organizer.ts");
+ const a=service(db,{uid:"member-a",email:"a@example.com",facilitator:false});
+ const b=service(db,{uid:"member-b",email:"b@example.com",facilitator:false});
+ const join={op:"connect",topic:"typescript",accept:true,scope:"all-topic"};
+ assert.deepEqual(await chatQueue(db),[]);
+ await a.mutate({op:"add",body:"Aprender TypeScript",share:true});
+ await a.mutate(join);
+ assert.deepEqual((await chatQueue(db)).map(x=>x.count),[1]);
+ const original=globalThis.fetch;let calls=0;
+ globalThis.fetch=async(url,init)=>{
+  if(String(url).includes("userinfo"))return Response.json({email:"organizer@example.com",email_verified:true});
+  calls++;
+  assert.equal(String(url),"https://chat.googleapis.com/v1/spaces:setup");
+  assert.deepEqual(JSON.parse(String(init?.body)).memberships,[{member:{name:"users/a@example.com",type:"HUMAN"}}]);
+  return Response.json({name:"spaces/AAASingleMember"});
+ };
+ try{
+  const args={uid:"organizer",email:"organizer@example.com",token:"ya29.ABCDEFGHIJKLMNOPQRSTUVWXYZ",topic:"typescript"};
+  const r=await organizeChat(db,args);assert.equal(r.state,"created");
+  assert.equal((await a.connections())[0].chatUrl,"https://chat.google.com/room/AAASingleMember");
+  await b.mutate(join);
+  assert.equal((await b.connections())[0].chatUrl,"https://chat.google.com/room/AAASingleMember");
+  assert.deepEqual(await chatQueue(db),[]);
+  assert.equal((await organizeChat(db,args)).state,"skipped");
+  assert.equal(calls,1);
  }finally{globalThis.fetch=original}
 });

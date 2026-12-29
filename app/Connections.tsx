@@ -22,8 +22,8 @@ export function ConnectionCard({topic,name,existing,compact=false}:{topic:string
         <div className="topic-connect-links">{group.simulation?<button className="topic-connect-primary" disabled>Ir al chat del grupo (demo)</button>:<a className="topic-connect-primary" href={group.chatUrl} target="_blank" rel="noopener noreferrer">Ir al chat del grupo <ExternalLink aria-hidden/></a>}</div>:
         <div className="topic-connect-pending" role="status">
           <Clock3 aria-hidden/>
-          <div><strong>{group.count<2?"Esperando a más personas":"Chat pendiente"}</strong><p>{group.count<2?"El chat se habilitará cuando se sume alguien más.":"El enlace aparecerá acá cuando el grupo esté listo."}</p></div>
-          {group.simulation&&group.count>=2&&<button type="button" className="topic-connect-secondary" disabled={busy} onClick={()=>void act({op:"linkChat",topic,url:"https://chat.google.com/room/DEMO2027SPACE"},"Espacio de ejemplo listo.")}>Simular chat listo</button>}
+          <div><strong>Chat pendiente</strong><p>El enlace aparecerá acá cuando se cree el chat.</p></div>
+          {group.simulation&&group.count>=1&&<button type="button" className="topic-connect-secondary" disabled={busy} onClick={()=>void act({op:"linkChat",topic,url:"https://chat.google.com/room/DEMO2027SPACE"},"Espacio de ejemplo listo.")}>Simular chat listo</button>}
         </div>}
       {compact&&contacts.length>0&&group.active&&<details className="topic-connect-people"><summary>Integrantes ({contacts.length})</summary><ul>{contacts.map(email=><li key={email}><span>{email}</span><button type="button" className="topic-connect-copy" onClick={()=>void copy(email)} aria-label={"Copiar "+email}>{copied===email?<Check aria-hidden/>:<Copy aria-hidden/>}</button></li>)}</ul></details>}
       {compact&&<button className="topic-connect-secondary" disabled={busy} onClick={()=>void act({op:"disconnect",topic},"Saliste del grupo. Tu correo ya no se comparte.")}>Salir del grupo</button>}

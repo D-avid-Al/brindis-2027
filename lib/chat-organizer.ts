@@ -7,7 +7,7 @@ export async function chatQueue(db:D1Database){
  WHERE c.consent_version=1
  AND NOT EXISTS(SELECT 1 FROM settings WHERE subject='t:'||c.topic AND paused=1)
  AND NOT EXISTS(SELECT 1 FROM topic_connection_links WHERE topic=c.topic)
- GROUP BY c.topic,a.name HAVING COUNT(DISTINCT c.email)>=2 ORDER BY c.topic LIMIT 30`).bind().all<{topic:string;name:string|null;count:number}>();
+ GROUP BY c.topic,a.name HAVING COUNT(DISTINCT c.email)>=1 ORDER BY c.topic LIMIT 30`).bind().all<{topic:string;name:string|null;count:number}>();
  return result.results.flatMap(r=>{const name=labelFor(r.topic,r.name?[{id:r.topic,name:r.name}]:[]);return name?[{topic:r.topic,name,count:r.count}]:[]});
 }
 export async function organizeChat(db:D1Database,{uid,email,token,topic}:{uid:string;email:string;token:string;topic:string}){
@@ -27,7 +27,7 @@ export async function organizeChat(db:D1Database,{uid,email,token,topic}:{uid:st
  AND NOT EXISTS(SELECT 1 FROM settings WHERE subject='t:'||? AND paused=1)
  AND NOT EXISTS(SELECT 1 FROM topic_connection_links WHERE topic=?) ORDER BY email`).bind(topic,topic,topic).all<{email:string}>();
  const emails=members.results.map(m=>connectionEmail(m.email)).filter((x):x is string=>!!x);
- if(emails.length<2){
+ if(emails.length<1){
   await run("DELETE FROM topic_chat_creation WHERE topic=? AND uid=?",topic,uid);
   return {state:"skipped" as const};
  }
