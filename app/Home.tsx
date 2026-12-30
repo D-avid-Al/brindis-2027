@@ -92,7 +92,7 @@ export function WishList() {
         );
       })}
         </div>
-        {data.connections?.length>0 && <aside className="my-connections" aria-label="Mis conexiones"><h2>Mis conexiones</h2>{data.connections.map(group=><ConnectionCard key={group.topic} topic={group.topic} name={group.name} existing={group} compact/>)}</aside>}
+        {data.connections?.length>0 && <aside className="my-connections" aria-label="Mis conexiones" id="conexiones"><h2>Mis conexiones</h2>{data.connections.map(group=><ConnectionCard key={group.topic} topic={group.topic} name={group.name} existing={group} compact/>)}</aside>}
       </div>
     </section>
   );

@@ -94,3 +94,23 @@ test("El tutorial para crear un espacio TELUS indica acceso y enlace", async () 
     await loader.close();
   }
 });
+
+test("Los botones secundarios no compiten con el aviso de privacidad", async () => {
+  const loader = await createServer({
+    configFile: false, appType: "custom", logLevel: "silent",
+    server: { middlewareMode: true, hmr: false, watch: null },
+    optimizeDeps: { noDiscovery: true },
+  });
+  try {
+    const { Context } = await loader.ssrLoadModule("/app/shared.tsx");
+    const { Deseo } = await loader.ssrLoadModule("/app/Deseo.tsx");
+    const render = (value: string) => renderToStaticMarkup(createElement(Context.Provider,
+      {value: {data: {wishes: [],topics: [],totals: [],connections: [],circles: []},busy: false, act(){},go(){},show(){},refresh(){}}},
+      createElement(Deseo,{value,guiding:false,result:"",type(){},select(){},reset(){},problem:null,aiEnabled:true})));
+    const filled=render("Quiero aprender a negociar");
+    assert.match(filled, /id="wish-hint"/);
+    assert.match(filled, /class="composer-actions"><button[^>]*>Solo sumar al mural<\/button><button[^>]*>Guardar en privado<\/button><\/div>/);
+    assert.ok(filled.indexOf('id="wish-hint"')<filled.indexOf('class="composer-actions"'));
+    assert.doesNotMatch(render(""),/class="composer-actions"/);
+  }finally{await loader.close()}
+});

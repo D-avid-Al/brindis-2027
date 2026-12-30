@@ -305,7 +305,7 @@ export function Deseo({
               </span>
               {value.length > 199 && <span>{value.length}/240</span>}
             </p>
-            {body.length>=3 && <><button type="button" disabled={!valid} onClick={()=>void save(true)}>Solo sumar al mural</button><button type="button" disabled={!valid} onClick={()=>void save(false)}>Guardar en privado</button></>}
+            {body.length>=3 && <div className="composer-actions"><button type="button" disabled={!valid} onClick={()=>void save(true)}>Solo sumar al mural</button><button type="button" disabled={!valid} onClick={()=>void save(false)}>Guardar en privado</button></div>}
             {normalHome && !value.trim() && !labOpen && (
               <WishIdeas
                 examples={tester ? () => {

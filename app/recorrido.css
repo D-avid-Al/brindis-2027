@@ -746,3 +746,17 @@ dialog.chat-tutorial{width:min(540px,calc(100vw - 28px));max-height:90dvh;overfl
 .chat-tutorial-actions svg,.topic-connect-links .topic-connect-secondary svg{width:16px;height:16px}
 .topic-connect-links .topic-connect-secondary{display:inline-flex;align-items:center;gap:6px}
 @media(max-width:420px){.chat-tutorial-actions{justify-content:stretch}.chat-tutorial-actions a{flex:1;justify-content:center}.chat-tutorial-steps{gap:12px}}
+
+/* Keep disclosure readable before the alternate save actions. */
+.cinema.app .composer-help:has(.composer-actions){display:grid;grid-template-columns:minmax(0,1fr);gap:8px}
+.cinema.app .composer-help #wish-hint{min-width:0;min-height:0;align-items:flex-start;line-height:1.45}
+.composer-help #wish-hint svg{flex:none;margin-top:2px}
+.composer-help #wish-hint span{min-width:0;overflow-wrap:normal;word-break:normal}
+.cinema.app .composer-actions{display:flex;justify-content:flex-end;gap:10px;flex-wrap:wrap}
+.cinema.app .composer-actions button{border:1px solid #bbaac766;padding:8px 12px;justify-content:center;text-align:center;white-space:normal;min-height:44px}
+@media(max-width:700px){
+ .cinema.app .composer-help{padding-top:14px;gap:8px}
+ .cinema.app .composer-help #wish-hint{flex-basis:100%;width:100%}
+ .cinema.app .composer-actions{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px;width:100%}
+ .cinema.app .composer-actions button{min-width:0;padding:10px 7px;line-height:1.25}
+}

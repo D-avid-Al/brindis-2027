@@ -151,6 +151,7 @@ export default function Brindis({ showcase = false, aiEnabled=false, customMail=
   const transitionTimer = useRef<ReturnType<typeof setTimeout> | undefined>(undefined);
   const pyroTimer = useRef<ReturnType<typeof setTimeout> | undefined>(undefined);
   const guided = useRef(false);
+  const scrollTarget = useRef<string | null>(null);
 
   function say(txt: string) {
     message(txt);
@@ -171,6 +172,7 @@ export default function Brindis({ showcase = false, aiEnabled=false, customMail=
     warn("");
     dialog(null);
     if (area !== "room") open(null);
+    if (write) scrollTarget.current=null;
     if (write && window.location.hash !== href(area, id))
       history.pushState(null, "", href(area, id));
     window.scrollTo(0, 0);
@@ -349,6 +351,7 @@ export default function Brindis({ showcase = false, aiEnabled=false, customMail=
 
   function loadPage() {
     const h = window.location.hash;
+    scrollTarget.current=h==="#mural"?"mural":h==="#conexiones"?"conexiones":null;
     const match = /^#circulo\/([a-z0-9-]+)$/.exec(h);
     clearTimeout(transitionTimer.current);
     clearTimeout(pyroTimer.current);
@@ -385,7 +388,7 @@ export default function Brindis({ showcase = false, aiEnabled=false, customMail=
         undefined,
         h === "#facilitacion"
             ? "admin"
-            : h === "#lista"
+            : h === "#lista" || h === "#conexiones"
               ? "list"
               : "home",
         false,
@@ -417,6 +420,16 @@ export default function Brindis({ showcase = false, aiEnabled=false, customMail=
       clearTimeout(pyroTimer.current);
     };
   }, []);
+
+  useEffect(()=>{
+    const id=scrollTarget.current;
+    if(!id||stage!=="app"||!data||guideOpen||auth)return;
+    const frame=requestAnimationFrame(()=>{
+      const target=document.getElementById(id)??(id==="conexiones"?document.getElementById("lista"):null);
+      if(target){scrollTarget.current=null;target.scrollIntoView({block:"start",behavior:"instant"})}
+    });
+    return ()=>cancelAnimationFrame(frame);
+  },[data,stage,screen,guideOpen,auth]);
 
   const clearFirebaseSession = useEffectEvent(() => {
     sessionVersion.current += 1;

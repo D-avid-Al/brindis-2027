@@ -309,7 +309,7 @@ export function Mural({
   },[visible,hidden]);
   const contributions = totals.reduce((sum, topic) => sum + topic.count, 0);
   return (
-    <section className="mural" hidden={hidden} aria-labelledby="mural-heading">
+    <section id="mural" className="mural" hidden={hidden} aria-labelledby="mural-heading">
       <div className="mural-head" data-guide="mural">
         <div>
           <h2 id="mural-heading">Mural del equipo</h2>
