@@ -69,7 +69,8 @@ export function WishList() {
       ) : (
         <p className="book-note">Si sumás un tema al mural, tu nombre y tu frase siguen privados.</p>
       )}
-      {data.connections?.length>0 && <div className="my-connections"><h2>Mis conexiones</h2>{data.connections.map(group=><ConnectionCard key={group.topic} topic={group.topic} name={group.name} existing={group} compact/>)}</div>}
+      <div className="wish-list-grid">
+        <div className="book-wishes">
       {[...grouped.entries()].sort((a,b) => b[1].length - a[1].length).map(([key, items]) => {
         const topic = topics.find((t) => t.id === key);
         const privateGroup = topic?.id.startsWith("private-");
@@ -90,6 +91,9 @@ export function WishList() {
           </article>
         );
       })}
+        </div>
+        {data.connections?.length>0 && <aside className="my-connections" aria-label="Mis conexiones"><h2>Mis conexiones</h2>{data.connections.map(group=><ConnectionCard key={group.topic} topic={group.topic} name={group.name} existing={group} compact/>)}</aside>}
+      </div>
     </section>
   );
 }

@@ -686,8 +686,18 @@ dialog.tour {
 .topic-connect-actions{display:flex;flex-wrap:wrap;gap:10px;margin-top:8px}
 .topic-connect-demo{display:flex;gap:8px;color:#dfd0eb;font-size:.85rem;align-items:flex-start}
 .topic-connect-demo svg{width:16px;height:16px;flex:none;margin-top:3px}
-.my-connections{margin:24px 0 28px}
-.my-connections>h2{color:#f9f1ff;font:650 1.16rem/1.4 var(--st-sans);margin:0 0 10px}
+.wish-list-grid{display:grid;grid-template-columns:minmax(0,1fr);gap:24px;align-items:start}
+.book-wishes,.my-connections{min-width:0}
+.book-wishes .entry p{overflow-wrap:anywhere}
+.my-connections{margin:0 0 28px}
+.my-connections>h2{color:var(--ink);font:650 1.16rem/1.4 var(--st-sans);margin:0 0 10px}
+.my-connections .topic-connect-people li span{min-width:0;overflow-wrap:anywhere}
+@media(min-width:900px){
+ .secondary:has(.notebook):has(.my-connections) :is(.pages,.foot){width:min(72rem,100% - 64px)}
+ .secondary .list-section.notebook:has(.my-connections){max-width:none}
+ .wish-list-grid:has(.my-connections){grid-template-columns:minmax(0,1.15fr) minmax(0,1fr);gap:clamp(30px,4vw,58px)}
+ .my-connections{border-left:1px solid #ddd1e6;padding-left:clamp(20px,2vw,30px)}
+}
 .my-connections .topic-connect{margin:10px 0 0;width:100%}
 @media(max-width:480px){.topic-connect{padding:16px}.topic-connect-primary{width:100%}.topic-connect-consent .topic-connect-secondary{margin-left:0}}
 

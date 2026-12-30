@@ -36,3 +36,32 @@ test("La portada y el mural público no ofrecen controles ni datos de prueba", a
     await loader.close();
   }
 });
+
+test("Mis deseos y conexiones son listas separadas", async () => {
+  const loader = await createServer({
+    configFile: false, appType: "custom", logLevel: "silent",
+    server: { middlewareMode: true, hmr: false, watch: null },
+    optimizeDeps: { noDiscovery: true },
+  });
+  try {
+    const { Context } = await loader.ssrLoadModule("/app/shared.tsx");
+    const { WishList } = await loader.ssrLoadModule("/app/Home.tsx");
+    const render = (connections: unknown[]) => renderToStaticMarkup(createElement(
+      Context.Provider, { value: {
+        data: { wishes: [{ id: "mock-wish", body: "Aprender ceramica", topic: null, safe: true }],
+          topics: [], totals: [], connections }, busy: false, go() {}, show() {}, act() {},
+      } }, createElement(WishList),
+    ));
+    const wishOnly = render([]);
+    assert.match(wishOnly, /class="book-wishes"/);
+    assert.doesNotMatch(wishOnly, /class="my-connections"/);
+    const withGroup = render([{ topic: "english", name: "Ingles", count: 1, emails: [],
+      active: true, personalOrganizerAccepted: true, muralInterestAccepted: true }]);
+    assert.match(withGroup, /class="wish-list-grid"><div class="book-wishes"/);
+    assert.match(withGroup, /<aside class="my-connections" aria-label="Mis conexiones"/);
+    assert.ok(withGroup.indexOf("Aprender ceramica") < withGroup.indexOf('<aside class="my-connections"'));
+    assert.match(withGroup, /Chat pendiente/);
+  } finally {
+    await loader.close();
+  }
+});

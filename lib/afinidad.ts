@@ -234,6 +234,7 @@ export type Topic = (typeof catalog)[number];
 
 export function privateOnly(s: string) {
   return (
+    /\b(?:matar|asesinar|lastimar|herir|atacar|agredir)\s+(?:a\s+)?(?:gente|personas?|alguien|mis? companer[oa]s?|otros|otras)\b/.test(fold(s)) ||
     /@|(?:\d[\s.()-]*){7}|https?:\/\/|www\./i.test(s) ||
     /\b(dni|domicilio|diagnostico|depresion|terapia|enfermedad|clinica|diabetes|dolor|lesion|psicolog\w*|hospital|salud|medic\w*|peso|adelgazar|kilos|presion arterial|salario|politica|sindicato|telefono|whatsapp|contactame|correo|instagram|telegram|direccion|celular|mail|cp|pasaporte|afiliacion|identidad|sexualidad|adicciones|ansiedad|adiccion|embarazo|tratamiento|sexual|religion|sueldo|despido|denuncia|acoso|suicidio|duelo|cancer|trauma|psiquiatra|medicacion|panico|discapacidad|deuda|salud mental|aborto|vih|identidad de genero|contraseña|contrasena)\b/.test(
       fold(s),

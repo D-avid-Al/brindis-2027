@@ -48,3 +48,9 @@ test("Una etiqueta técnica errónea provoca reintento generativo, no una asigna
  assert.deepEqual(await f("Quiero tomar decisiones pensando en el largo plazo",catalog),{name:"Pensamiento estratégico"});
  assert.equal(calls,2);
 });
+
+test("Una intencion explicita de dañar personas no genera tema compartido", async () => {
+  const reviewer=createWorkersAiReviewer("a".repeat(32),"test-token",async()=>{throw Error("must not call provider")});
+  assert.deepEqual(await reviewer("matar gente",catalog),{topicId:null});
+  assert.deepEqual(validatedDecision({topicId:null,name:"Violencia"},"matar gente",catalog),{topicId:null});
+});
