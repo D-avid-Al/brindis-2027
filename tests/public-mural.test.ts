@@ -65,3 +65,32 @@ test("Mis deseos y conexiones son listas separadas", async () => {
     await loader.close();
   }
 });
+
+test("El tutorial para crear un espacio TELUS indica acceso y enlace", async () => {
+  const loader = await createServer({
+    configFile: false, appType: "custom", logLevel: "silent",
+    server: { middlewareMode: true, hmr: false, watch: null },
+    optimizeDeps: { noDiscovery: true },
+  });
+  try {
+    const { ChatSetupTutorial, ConnectionCard } = await loader.ssrLoadModule("/app/Connections.tsx");
+    const { Context } = await loader.ssrLoadModule("/app/shared.tsx");
+    const dialog = renderToStaticMarkup(createElement(ChatSetupTutorial, { name: "Ingles", finish() {} }));
+    assert.match(dialog, /<dialog class="chat-tutorial"/);
+    assert.match(dialog, /Create a space/);
+    assert.match(dialog, /Collaboration/);
+    assert.match(dialog, /TELUS Digital/);
+    assert.match(dialog, /Gmail personal o acceso Private/);
+    assert.match(dialog, /https:\/\/chat\.google\.com\//);
+    assert.equal((dialog.match(/<li>/g)||[]).length,4);
+    const group = { topic: "english", name: "Ingles", count: 1, emails: [], active: true,
+      canEditLink: true, personalOrganizerAccepted: true, muralInterestAccepted: true };
+    const card = renderToStaticMarkup(createElement(Context.Provider, {
+      value: { data: { wishes: [], connections: [group] }, busy: false, act() {} },
+    }, createElement(ConnectionCard, { topic: "english", name: "Ingles", existing: group, compact: true })));
+    assert.match(card, /Ver tutorial/);
+    assert.doesNotMatch(card, /<dialog/);
+  } finally {
+    await loader.close();
+  }
+});

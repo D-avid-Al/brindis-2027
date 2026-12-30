@@ -725,3 +725,24 @@ dialog.tour {
 .secondary .sidehead .session-exit span { position: static; transform: none; display: inline; font: inherit; padding: 0; }
 @media (max-width: 700px) { .secondary .sidehead .session-exit span { position: absolute; clip-path: inset(50%); width: 1px; height: 1px; overflow: hidden; } }
 .facilitator-link { margin-top: 18px; }
+
+/* Manual Google Chat guide: a focused, accessible modal. */
+dialog.chat-tutorial{width:min(540px,calc(100vw - 28px));max-height:90dvh;overflow:auto;background:#fcfafd;color:#241431}
+.chat-tutorial .chat-tutorial-inner{padding:clamp(20px,5vw,32px);display:grid;gap:14px}
+.chat-tutorial h2{font:670 1.55rem/1.18 var(--st-sans);letter-spacing:-.025em;margin:0}
+.chat-tutorial p{color:#5b486b;font-size:.93rem;line-height:1.48;margin:0;max-width:none}
+.chat-tutorial-steps{display:grid;gap:15px;margin:4px 0;padding:0;list-style:none}
+.chat-tutorial-steps li{display:grid;grid-template-columns:30px minmax(0,1fr);gap:12px;align-items:start}
+.chat-tutorial-steps li>span{display:grid;place-items:center;width:30px;height:30px;border-radius:8px;background:#e9dff4;color:#48266b;font-weight:700}
+.chat-tutorial-steps strong{display:block;color:#241431;font-size:.98rem;margin:2px 0 3px}
+.chat-tutorial-control{display:flex;align-items:center;gap:8px;margin-top:7px;width:fit-content;max-width:100%;padding:6px 10px;border:1px solid #ddd1e6;border-radius:8px;color:#4d2a79;background:#fff;font-size:.82rem}
+.chat-tutorial-control.access{flex-wrap:wrap}
+.chat-tutorial-control.access>span{color:#675777}
+.chat-tutorial-control.access>b{white-space:nowrap}
+.chat-tutorial-radio{width:13px;height:13px;border:2px solid #2955b5;border-radius:50%;box-shadow:inset 0 0 0 2px #fff;background:#2955b5}
+.chat-tutorial .chat-tutorial-note{padding:10px 12px;border-left:3px solid #7ca94b;background:#eef4e7;color:#3e5135;font-size:.84rem}
+.chat-tutorial-actions{display:flex;align-items:center;justify-content:flex-end;gap:14px;flex-wrap:wrap}
+.chat-tutorial-actions a{display:inline-flex;gap:7px;align-items:center;min-height:44px}
+.chat-tutorial-actions svg,.topic-connect-links .topic-connect-secondary svg{width:16px;height:16px}
+.topic-connect-links .topic-connect-secondary{display:inline-flex;align-items:center;gap:6px}
+@media(max-width:420px){.chat-tutorial-actions{justify-content:stretch}.chat-tutorial-actions a{flex:1;justify-content:center}.chat-tutorial-steps{gap:12px}}

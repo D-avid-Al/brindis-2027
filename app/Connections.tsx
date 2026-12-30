@@ -1,6 +1,6 @@
 "use client";
-import {useEffect,useId,useMemo,useState} from "react";
-import {Copy,UsersRound,ExternalLink,MessageCircle,Check,Clock3} from "lucide-react";
+import {useEffect,useId,useMemo,useRef,useState} from "react";
+import {Copy,UsersRound,ExternalLink,MessageCircle,Check,Clock3,BookOpen,X} from "lucide-react";
 import {chatSpaceUrl,connectionContacts,googleChatUrl,type ConnectionView} from "../lib/connections";
 import {useBrindis} from "./shared";
 import {Guia,type GuideStep} from "./GuiaBrindis";
@@ -17,11 +17,39 @@ function rememberGroupGuide(){
   try{localStorage.setItem(key,"done")}catch{}
 }
 
+export function ChatSetupTutorial({name,finish}:{name:string;finish:()=>void}){
+  const dialog=useRef<HTMLDialogElement>(null);
+  const title=useId();
+  useEffect(()=>{
+    const element=dialog.current;
+    if(!element)return;
+    const opener=document.activeElement;
+    element.showModal();
+    return ()=>{element.close();if(opener instanceof HTMLElement&&opener.isConnected)opener.focus({preventScroll:true})};
+  },[]);
+  return <dialog className="chat-tutorial" ref={dialog} aria-labelledby={title} onCancel={event=>{event.preventDefault();finish()}}>
+    <div className="dialog-inner chat-tutorial-inner">
+      <button type="button" className="icon close" onClick={finish} aria-label="Cerrar tutorial"><X aria-hidden/></button>
+      <h2 id={title}>Creá el chat del grupo</h2>
+      <p>Usá tu cuenta laboral de TELUS Digital para que tus compañeros puedan sumarse con el enlace.</p>
+      <ol className="chat-tutorial-steps">
+        <li><span aria-hidden>1</span><div><strong>Creá un espacio</strong><p>En Google Chat, elegí <b>Create a space</b>. Poné el nombre del tema: {name}.</p><div className="chat-tutorial-control">Create a space <span>+</span></div></div></li>
+        <li><span aria-hidden>2</span><div><strong>Elegí Collaboration</strong><p>Seleccioná esta opción para que todos puedan conversar.</p><div className="chat-tutorial-control"><span className="chat-tutorial-radio" aria-hidden/> Collaboration</div></div></li>
+        <li><span aria-hidden>3</span><div><strong>Configurá el acceso</strong><p>En Access settings, cambiá Private por <b>TELUS Digital</b>. No habilites integrantes externos si es para el equipo.</p><div className="chat-tutorial-control access"><span>Access settings</span><b>TELUS Digital ▾</b></div></div></li>
+        <li><span aria-hidden>4</span><div><strong>Copiá y pegá el enlace</strong><p>Creá el espacio, copiá su enlace desde el nombre del chat y volvé acá para guardarlo.</p></div></li>
+      </ol>
+      <p className="chat-tutorial-note">El acceso TELUS depende de los permisos de tu organización y puede permitir que otros empleados encuentren el espacio. Con Gmail personal o acceso Private, hay que invitar a cada integrante.</p>
+      <div className="chat-tutorial-actions"><button type="button" className="link" onClick={finish}>Cerrar</button><a href={googleChatUrl} target="_blank" rel="noopener noreferrer" className="primary" onClick={finish}>Abrir Google Chat <ExternalLink aria-hidden/></a></div>
+    </div>
+  </dialog>;
+}
+
 export function ConnectionCard({topic,name,existing,compact=false}:{topic:string;name:string;existing?:ConnectionView;compact?:boolean}){
   const {data,act,busy}=useBrindis();
   const group=existing??data.connections?.find(g=>g.topic===topic);
   const [copied,setCopied]=useState("");
   const [manualUrl,setManualUrl]=useState("");
+  const [manualGuideOpen,setManualGuideOpen]=useState(false);
   const inputId=useId();
   const [guideOpen,setGuideOpen]=useState(()=>!compact&&!seenGroupGuide());
   const showGuide=!compact&&guideOpen&&(!group||group.active);
@@ -37,7 +65,7 @@ export function ConnectionCard({topic,name,existing,compact=false}:{topic:string
   ]:[
     {target:hasGroup?"group-heading":"group-join",title:hasGroup?"Ya sos parte del grupo":"Sumate a la idea",body:hasGroup?"Ya estás anotado en este tema.":"Tocá Unirme al grupo para conectar con personas que comparten esta idea."},
     {target:hasGroup?"group-status":"group-heading",title:"Creación automática",body:"Si el organizador está activo, crea el espacio e invita a quienes se anotaron. El enlace aparece en esta tarjeta."},
-    {target:hasGroup?"group-manual":"group-join",title:"Crealo manualmente",body:"Si todavía no hay enlace, después de sumarte abrí Crear chat manualmente. Creá el espacio en Google Chat, invitá a los integrantes y pegá el enlace acá."}
+    {target:hasGroup?"group-manual":"group-join",title:"Crealo manualmente",body:"Si todavía no hay enlace, después de sumarte abrí Crear chat manualmente. Usá el tutorial para crearlo con tu cuenta laboral de TELUS Digital y pegar el enlace acá."}
   ],[hasGroup,hasChat]);
   return <section className={"topic-connect"+(compact?" topic-connect-compact":"")} aria-label={"Conexión: "+name}>
     <div className="topic-connect-heading" data-guide={!compact?"group-heading":undefined}><UsersRound aria-hidden/><h2>{compact?name:"Conectá con otras personas"}</h2>{group&&<span>{group.count} {group.count===1?"persona":"personas"}</span>}</div>
@@ -56,8 +84,8 @@ export function ConnectionCard({topic,name,existing,compact=false}:{topic:string
       {group.active&&!group.muralInterestAccepted&&!data.wishes.some(w=>w.sharedTopic===topic)&&<div className="topic-connect-consent"><p>Sumá también tu interés a este tema del mural.</p><button type="button" className="topic-connect-primary" disabled={busy} onClick={()=>void act({op:"connect",topic,accept:true,scope:"personal-organizer-and-mural"},"Sumaste tu interés al mural.")}>Sumar al mural</button></div>}
       {group.active&&!group.chatUrl&&group.canEditLink&&<details className="topic-connect-people">
         <summary data-guide={!compact?"group-manual":undefined}>Crear chat manualmente</summary>
-        <p>Creá un espacio en Google Chat, agregá a los integrantes y pegá su enlace.</p>
-        <a className="topic-connect-primary" href={googleChatUrl} target="_blank" rel="noopener noreferrer">Abrir Google Chat <ExternalLink aria-hidden/></a>
+        <p>Creá un espacio con tu cuenta laboral y pegá su enlace.</p>
+        <div className="topic-connect-links"><button type="button" className="topic-connect-secondary" onClick={()=>setManualGuideOpen(true)}><BookOpen aria-hidden/> Ver tutorial</button><a className="topic-connect-primary" href={googleChatUrl} target="_blank" rel="noopener noreferrer">Abrir Google Chat <ExternalLink aria-hidden/></a></div>
         <form className="topic-connect-link-form" onSubmit={async e=>{e.preventDefault();const url=chatSpaceUrl(manualUrl);if(url&&await act({op:"linkChat",topic,url},"Chat listo para el grupo."))setManualUrl("")}}>
           <label htmlFor={inputId}>Enlace del espacio</label>
           <div><input id={inputId} type="url" placeholder="https://chat.google.com/room/..." value={manualUrl} onChange={e=>setManualUrl(e.target.value)} required/><button className="topic-connect-primary" type="submit" disabled={busy||!chatSpaceUrl(manualUrl)}>Guardar enlace</button></div>
@@ -67,6 +95,7 @@ export function ConnectionCard({topic,name,existing,compact=false}:{topic:string
       {(compact||!group.chatUrl)&&contacts.length>0&&group.active&&<details className="topic-connect-people"><summary>Integrantes ({contacts.length})</summary><ul>{contacts.map(email=><li key={email}><span>{email}</span><button type="button" className="topic-connect-copy" onClick={()=>void copy(email)} aria-label={"Copiar "+email}>{copied===email?<Check aria-hidden/>:<Copy aria-hidden/>}</button></li>)}</ul></details>}
       {compact&&<button className="topic-connect-secondary" disabled={busy} onClick={()=>void act({op:"disconnect",topic},"Saliste del grupo. Tu correo ya no se comparte.")}>Salir del grupo</button>}
     </>}
+    {manualGuideOpen&&<ChatSetupTutorial name={name} finish={()=>setManualGuideOpen(false)}/>}
     {showGuide&&<Guia key={topic+(group?.chatUrl?":ready":":pending")} finish={()=>setGuideOpen(false)} steps={guideSteps}/>}
   </section>;
 }
