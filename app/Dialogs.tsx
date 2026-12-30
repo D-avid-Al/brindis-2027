@@ -89,7 +89,7 @@ function Content({d,onLogout}:{d:Modal;onLogout:()=>Promise<void>}){
  const action=leave?{op:"leave",circle:d.c.id}:wish?{op:"delete",id:d.wish.id}:"circle" in d?{op:d.kind,id:d.id,circle:d.circle}:{};
  return <div className="stack"><h2 id="dialog-title">{leave?"¿Salir de "+d.c.title+"?":wish?"¿Eliminar este deseo?":d.kind==="removeStep"?"¿Quitar este paso?":"¿Borrar el mensaje?"}</h2>
  {wish&&<p>“{d.wish.body}”</p>}
- <p>{leave?"Se borran tus mensajes y tu alias. Los pasos quedan sin tu nombre. Si sos la última persona, se borra el plan y, si lo creaste, también el círculo. Tu lista sigue intacta.":wish?"Se elimina de tu lista y deja de contar si aportaste su tema.":"Se eliminará para quienes participan en el círculo. Esta acción no se puede deshacer."}</p>
+ <p>{leave?"Se borran tus mensajes y tu alias. Los pasos quedan sin tu nombre. Si sos la última persona, se borra el plan y, si lo creaste, también el círculo. Tu lista sigue intacta.":wish?"Se elimina de tu lista. Si es tu último deseo del tema, también salís de su conexión en la app.":"Se eliminará para quienes participan en el círculo. Esta acción no se puede deshacer."}</p>
  <div className="actions"><button className="link" onClick={()=>show(null)}>Cancelar</button><button className="primary destructive" disabled={busy} onClick={()=>act(action,leave?"Saliste del círculo.":"Se eliminó correctamente.")}>{leave?"Salir del círculo":wish?"Eliminar deseo":"Eliminar"}</button></div></div>
 }
 export function Dialogs({d,error,onLogout}:{d:Modal,error:string,onLogout:()=>Promise<void>}){

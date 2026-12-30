@@ -45,7 +45,8 @@ test("El mural no usa la demo ni deseos privados, y vuelve a vacío al retirar e
  await peer.mutate({op:"disconnect",topic:"typescript"});
  await expected(0);
  assert.equal((await a.snapshot()).wishes.length,3);
- assert.equal((await b.snapshot()).wishes.length,0);
+ assert.equal((await b.snapshot()).wishes.length,1);
+ assert.equal((await b.snapshot()).connections.length,0);
  assert.equal(fixtures(),demoSize);
 });
 test("La actualización del mural no depende de tablas de demostración ni admite etiquetas simuladas",async()=>{
@@ -503,4 +504,39 @@ test("Automatic join respects deferred AI review, cancellation, sensitive wish a
  await a.mutate({...save,aiReview:false,body:"Aprender React"});
  assert.equal((await a.connections()).length,0);
  assert.equal(sqlite.prepare("SELECT COUNT(*) AS n FROM wishes WHERE auto_join_email IS NOT NULL").get()?.n,0);
+});
+
+test("Una conexión requiere un deseo del mismo tema; salir no elimina el deseo",async()=>{
+ const {db}=world();
+ const a=service(db,{uid:"owner",email:"owner@example.test",facilitator:false});
+ const b=service(db,{uid:"participant",email:"participant@example.test",facilitator:false});
+ await a.mutate({op:"add",body:"Aprender TypeScript",share:true});
+ const join={op:"connect",topic:"typescript",accept:true,scope:"personal-organizer-and-mural"};
+ await b.mutate(join);
+ await b.mutate(join);
+ let state=await b.snapshot();
+ assert.equal(state.wishes.length,1);
+ assert.equal(state.wishes[0].topic,"typescript");
+ assert.equal(state.connections.length,1);
+ await b.mutate({op:"disconnect",topic:"typescript"});
+ state=await b.snapshot();
+ assert.equal(state.wishes.length,1);
+ assert.equal(state.connections.length,0);
+ await b.mutate(join);
+ await b.mutate({op:"add",body:"Mejorar JavaScript",share:true});
+ state=await b.snapshot();
+ assert.equal(state.wishes.length,2);
+ for(const item of state.wishes.slice(0,1))await b.mutate({op:"delete",id:item.id});
+ state=await b.snapshot();
+ assert.equal(state.connections.length,1);
+ await b.mutate({op:"delete",id:state.wishes[0].id});
+ state=await b.snapshot();
+ assert.equal(state.wishes.length,0);
+ assert.equal(state.connections.length,0);
+ await b.mutate({op:"add",body:"Practicar TypeScript",share:false});
+ await b.mutate(join);
+ state=await b.snapshot();
+ assert.equal(state.wishes.length,1);
+ await b.mutate({op:"edit",id:state.wishes[0].id,body:"Aprender a cocinar"});
+ assert.equal((await b.snapshot()).connections.length,0);
 });

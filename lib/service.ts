@@ -198,12 +198,30 @@ export function service(db:D1Database, actor: Actor, {previewExamples=false,allo
    if(!email||b.accept!==true||(b.scope!=="all-topic"&&b.scope!=="personal-organizer"&&b.scope!=="personal-organizer-and-mural"))reject("Confirmá que querés compartir tu correo con el grupo del tema.",400);
    const consent=b.scope==="personal-organizer-and-mural"?3:b.scope==="personal-organizer"?2:1;
    const ai=await first<{id:string,name:string}>("SELECT id,name FROM ai_topics WHERE id=?",topic);
-   if(!labelFor(topic,ai?[ai]:[]))reject("Este tema no está disponible.",404);
-   // Old six-person consent never expands automatically. Rejoining explicitly upgrades it.
-   const result=await run(`INSERT INTO topic_connections(topic,uid,email,cohort,joined_at,consent_version)
-    SELECT ?,?,?,1,?,? WHERE (EXISTS(SELECT 1 FROM wishes WHERE shared_topic=?) OR EXISTS(SELECT 1 FROM topic_connections WHERE topic=? AND consent_version>=1))
-      AND NOT EXISTS(SELECT 1 FROM settings WHERE subject=? AND paused=1)
-    ON CONFLICT(topic,uid) DO UPDATE SET email=excluded.email,cohort=1,consent_version=MAX(topic_connections.consent_version,excluded.consent_version)`,topic,uid,email,now,consent,topic,topic,"t:"+topic);
+   const name=labelFor(topic,ai?[ai]:[]);
+   if(!name)reject("Este tema no está disponible.",404);
+   // Joining a topic explicitly also saves a wish, but the group's mural consent
+   // stays independent from individual wish sharing.
+   const available="(EXISTS(SELECT 1 FROM wishes WHERE shared_topic=?) OR EXISTS(SELECT 1 FROM topic_connections WHERE topic=? AND consent_version>=1)) AND NOT EXISTS(SELECT 1 FROM settings WHERE subject=? AND paused=1)";
+   const mine=await all<{id:string,body:string,preference:string|null,aiTopic:string|null,sharedTopic:string|null}>("SELECT id,body,preference,ai_topic AS aiTopic,shared_topic AS sharedTopic FROM wishes WHERE uid=?",uid);
+   const matching=mine.find(w=>!privateOnly(w.body)&&(w.preference??w.aiTopic??w.sharedTopic??shareableTopic(w))===topic);
+   const batch=[];
+   if(matching){
+    if(!matching.preference&&!matching.aiTopic&&!matching.sharedTopic)batch.push(prep(
+     "UPDATE wishes SET preference=? WHERE id=? AND uid=? AND body=? AND preference IS NULL AND ai_topic IS NULL AND shared_topic IS NULL AND "+available,
+     topic,matching.id,uid,matching.body,topic,topic,"t:"+topic));
+   }else{
+    const body=mine.some(w=>w.body.toLowerCase()===name.toLowerCase())?"Avanzar en "+name:name;
+    batch.push(prep("INSERT INTO wishes(id,uid,body,created,preference) SELECT ?,?,?,?,? WHERE "+available+
+     " AND NOT EXISTS(SELECT 1 FROM wishes WHERE uid=? AND (coalesce(preference,ai_topic,shared_topic)=? OR body=? COLLATE NOCASE))",
+     sid(),uid,body,now,topic,topic,topic,"t:"+topic,uid,topic,body));
+   }
+   batch.push(prep(`INSERT INTO topic_connections(topic,uid,email,cohort,joined_at,consent_version)
+    SELECT ?,?,?,1,?,? WHERE ${available}
+    AND EXISTS(SELECT 1 FROM wishes WHERE uid=? AND coalesce(preference,ai_topic,shared_topic)=?)
+    ON CONFLICT(topic,uid) DO UPDATE SET email=excluded.email,cohort=1,consent_version=MAX(topic_connections.consent_version,excluded.consent_version)`,topic,uid,email,now,consent,topic,topic,"t:"+topic,uid,topic));
+   const results=await db.batch(batch);
+   const result=results[results.length-1];
    if(!result.meta.changes)reject("El tema ya no está disponible.",409);
    return null
   }
@@ -247,7 +265,7 @@ export function service(db:D1Database, actor: Actor, {previewExamples=false,allo
   if(op==="retract"){
    // Withdraw every duplicate for this actor, including temporarily hidden topics.
    const topic=field(b.topic,80);
-   await db.batch([prep("UPDATE wishes SET shared_topic=NULL,ai_opt_in=0,auto_join_email=NULL WHERE uid=? AND shared_topic=?",uid,topic),prep("UPDATE topic_connections SET consent_version=2 WHERE uid=? AND topic=? AND consent_version>=3",uid,topic)]);
+   await db.batch([prep("UPDATE wishes SET preference=CASE WHEN preference IS NULL AND ai_topic IS NULL THEN shared_topic ELSE preference END,shared_topic=NULL,ai_opt_in=0,auto_join_email=NULL WHERE uid=? AND shared_topic=?",uid,topic),prep("UPDATE topic_connections SET consent_version=2 WHERE uid=? AND topic=? AND consent_version>=3",uid,topic)]);
    return null
   }
   if(op==="setTopic"){
