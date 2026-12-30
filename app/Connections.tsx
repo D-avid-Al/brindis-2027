@@ -6,7 +6,7 @@ import {useBrindis} from "./shared";
 import {Guia,type GuideStep} from "./GuiaBrindis";
 
 const seenInMemory=new Set<string>();
-function groupGuideKey(){return "brindis:group-guide:v1"+(typeof window!=="undefined"&&new URLSearchParams(window.location.search).get("demo")==="1"?":demo":"")}
+function groupGuideKey(){return "brindis:group-guide:v1"+(typeof window!=="undefined"&&window.location.pathname==="/demo"?":demo":"")}
 function seenGroupGuide(){
   const key=groupGuideKey();
   if(seenInMemory.has(key))return true;
@@ -31,13 +31,14 @@ export function ConnectionCard({topic,name,existing,compact=false}:{topic:string
     if(!text)return;
     try{await navigator.clipboard.writeText(text);setCopied(text)}catch{setCopied("")}
   }
-  const guideSteps=useMemo<GuideStep[]>(()=>group?.chatUrl?[
+  const hasGroup=!!group, hasChat=!!group?.chatUrl;
+  const guideSteps=useMemo<GuideStep[]>(()=>hasChat?[
     {target:"group-ready",title:"Entrá al chat del grupo",body:"Abrí Google Chat para coordinar con tus compañeros. Si aún no tenés acceso, pedile una invitación a un integrante."}
   ]:[
-    {target:group?"group-heading":"group-join",title:group?"Ya sos parte del grupo":"Sumate a la idea",body:group?"Ya estás anotado en este tema.":"Tocá Unirme al grupo para conectar con personas que comparten esta idea."},
-    {target:group?"group-status":"group-heading",title:"Creación automática",body:"Si el organizador está activo, crea el espacio e invita a quienes se anotaron. El enlace aparece en esta tarjeta."},
-    {target:group?"group-manual":"group-join",title:"Crealo manualmente",body:"Si todavía no hay enlace, después de sumarte abrí Crear chat manualmente. Creá el espacio en Google Chat, invitá a los integrantes y pegá el enlace acá."}
-  ],[!!group,!!group?.chatUrl]);
+    {target:hasGroup?"group-heading":"group-join",title:hasGroup?"Ya sos parte del grupo":"Sumate a la idea",body:hasGroup?"Ya estás anotado en este tema.":"Tocá Unirme al grupo para conectar con personas que comparten esta idea."},
+    {target:hasGroup?"group-status":"group-heading",title:"Creación automática",body:"Si el organizador está activo, crea el espacio e invita a quienes se anotaron. El enlace aparece en esta tarjeta."},
+    {target:hasGroup?"group-manual":"group-join",title:"Crealo manualmente",body:"Si todavía no hay enlace, después de sumarte abrí Crear chat manualmente. Creá el espacio en Google Chat, invitá a los integrantes y pegá el enlace acá."}
+  ],[hasGroup,hasChat]);
   return <section className={"topic-connect"+(compact?" topic-connect-compact":"")} aria-label={"Conexión: "+name}>
     <div className="topic-connect-heading" data-guide={!compact?"group-heading":undefined}><UsersRound aria-hidden/><h2>{compact?name:"Conectá con otras personas"}</h2>{group&&<span>{group.count} {group.count===1?"persona":"personas"}</span>}</div>
     {!compact&&(!group||group.active)&&<button type="button" className="topic-connect-secondary" onClick={()=>setGuideOpen(true)}>Ver guía del grupo</button>}

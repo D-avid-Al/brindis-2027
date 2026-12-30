@@ -41,26 +41,24 @@ const subscribe = () => () => {};
 export function Portada({
   enter,
   leaving = false,
-  tester = false,
 }: {
   enter: () => void;
   leaving?: boolean;
-  tester?: boolean;
 }) {
   const ready = useSyncExternalStore(subscribe, () => true, () => false);
   const {value: units, started, unavailable} = useReloj();
-  const [scene,setScene]=useState<{mode:"test"|"live";early:boolean;id:number}|null>(null);
+  const [scene,setScene]=useState<{early:boolean;id:number}|null>(null);
   const seq=useRef(0),exhibited=useRef(false),anticipated=useRef(false);
   useEffect(()=>{
    if(started&&!exhibited.current){
     exhibited.current=true;
-    setScene(p=>p??{mode:"live",early:false,id:++seq.current});
+    setScene(p=>p??{early:false,id:++seq.current});
    }else if(!started&&!anticipated.current&&units&&units[0]===0&&units[1]===0&&units[2]===0&&units[3]<=3){
     anticipated.current=true;
-    setScene(p=>p??{mode:"live",early:true,id:++seq.current});
+    setScene(p=>p??{early:true,id:++seq.current});
    }
   },[started,units]);
-  if(scene&&!leaving)return <Cierre key={scene.id} mode={scene.mode} early={scene.early} started={started} enter={enter}
+  if(scene&&!leaving)return <Cierre key={scene.id} mode="live" early={scene.early} started={started} enter={enter}
    back={()=>setScene(null)} replay={()=>setScene(p=>p?{...p,early:false,id:++seq.current}:p)}/>;
   const labels = ["Días", "Horas", "Min", "Seg"];
 
@@ -83,7 +81,6 @@ export function Portada({
           <ArrowRight />
         </span>
       </button>
-      {tester&&<button type="button" className="cierre-tester" disabled={!ready} onClick={()=>setScene({mode:"test",early:false,id:++seq.current})}>Probar medianoche</button>}
     </section>
   );
 }

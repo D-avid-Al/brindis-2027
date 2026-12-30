@@ -7,12 +7,12 @@ const homeSteps = [
   {
     target: "editor",
     title: "Escribí tu deseo",
-    body: "Escribí qué te gustaría lograr en 2027. Guardá y unite al grupo de tu tema. La IA lo clasifica y lo suma a la nube en segundos.",
+    body: "Elegí si querés guardar tu deseo en privado, sumar el tema al mural o unirte al grupo.",
   },
   {
     target: "mural",
     title: "El mural del equipo",
-    body: "Acá aparecen los deseos agrupados por tema, sin nombres. Los temas más elegidos se ven más grandes.",
+    body: "Solo aparecen temas compartidos, sin nombres ni frases. Cada persona cuenta una vez por tema.",
   },
   {
     target: "wishes",

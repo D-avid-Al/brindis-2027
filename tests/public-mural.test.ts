@@ -1,0 +1,38 @@
+import assert from "node:assert/strict";
+import { test } from "node:test";
+import { createElement } from "react";
+import { renderToStaticMarkup } from "react-dom/server";
+import { createServer } from "vite";
+import type { TopicTotal } from "../lib/temas.ts";
+
+// Exercise the components themselves: an empty API response previously rendered
+// hard-coded examples even though the server's aggregate was already empty.
+test("La portada y el mural público no ofrecen controles ni datos de prueba", async () => {
+  const loader = await createServer({
+    configFile: false, appType: "custom", logLevel: "silent",
+    server: { middlewareMode: true, hmr: false, watch: null },
+    optimizeDeps: { noDiscovery: true },
+  });
+  try {
+    const { Context } = await loader.ssrLoadModule("/app/shared.tsx");
+    const { Mural } = await loader.ssrLoadModule("/app/Temas.tsx");
+    const { Portada } = await loader.ssrLoadModule("/app/Cielo.tsx");
+    const wall = (totals: TopicTotal[]) => renderToStaticMarkup(createElement(
+      Context.Provider, { value: { data: { totals }, busy: false, refresh() {} } },
+      createElement(Mural, { hidden: false, choose() {} }),
+    ));
+    const empty = wall([]);
+    assert.match(empty, /Todavía no hay temas compartidos/);
+    assert.doesNotMatch(empty, /mural-stats|mural-topics|mural-cloud|Ejemplo visual|aportes reales/);
+    const active = wall([{ id: "english", name: "Hablar inglés", count: 1 }]);
+    assert.match(active, /Hablar inglés, 1 persona\. Ver tema/);
+    assert.doesNotMatch(active, /mural-waiting|Ejemplo visual|2 personas/);
+    // Even an obsolete caller passing the old flag cannot enable the tester.
+    const cover = renderToStaticMarkup(createElement(Portada, { enter() {}, tester: true }));
+    assert.equal(cover.match(/<button\b/g)?.length, 1);
+    assert.match(cover, /role="timer"/);
+    assert.doesNotMatch(cover, /Probar medianoche|cierre-tester/i);
+  } finally {
+    await loader.close();
+  }
+});

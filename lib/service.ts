@@ -57,15 +57,33 @@ export function service(db:D1Database, actor: Actor, {previewExamples=false,allo
   }
   return groups;
  }
+ // One read for the initial view and each visible-page refresh. UNION counts
+ // each (topic, uid) once, even for repeat wishes and a matching opt-in.
+ async function mural(){
+  const rows=await all<{topic:string;participants:number;name:string|null}>(
+   `WITH people AS (
+      SELECT shared_topic AS topic,uid FROM wishes WHERE shared_topic IS NOT NULL
+      UNION
+      SELECT topic,uid FROM topic_connections WHERE consent_version>=3
+    )
+    SELECT p.topic,COUNT(*) AS participants,a.name
+    FROM people p
+    LEFT JOIN ai_topics a ON a.id=p.topic
+    LEFT JOIN settings s ON s.subject='t:'||p.topic
+    WHERE coalesce(s.paused,0)=0 AND p.topic NOT LIKE 'ai-demo-%'
+      AND p.topic NOT LIKE 'sample-%' AND trim(p.uid)<>''
+    GROUP BY p.topic,a.name`);
+  const extra=rows.flatMap(row=>row.name ? [{id:row.topic,name:row.name}] : []);
+  return visibleTotals(rows,()=>false,extra);
+ }
  async function snapshot(){
-  const [mine,real,settings,stats,joined,contributions,aiTopics,joinedConnections]=await Promise.all([
+  const [mine,real,settings,stats,joined,totals,aiTopics,joinedConnections]=await Promise.all([
    all<{id:string,body:string,preference:string|null,sharedTopic:string|null,aiTopic:string|null,aiPending:number}>("SELECT id,body,preference,shared_topic AS sharedTopic,ai_topic AS aiTopic,(ai_opt_in=1 AND ai_reviewed_at IS NULL) AS aiPending FROM wishes WHERE uid=? ORDER BY created DESC,rowid DESC",uid),
    all<Circle>("SELECT id,topic,title,goal,owner FROM circles ORDER BY created DESC"),
    all<{subject:string,paused:number,tip:string|null}>("SELECT subject,paused,tip FROM settings"),
    all<Stat>("WITH totals AS (SELECT circle,COUNT(*) AS total,SUM(done) AS done,SUM(CASE WHEN done=0 AND due<? THEN 1 ELSE 0 END) AS late,SUM(CASE WHEN done=0 AND volunteer IS NULL THEN 1 ELSE 0 END) AS free FROM steps GROUP BY circle) SELECT m.circle AS id,COUNT(*) AS n,coalesce(t.total,0) AS total,coalesce(t.done,0) AS done,coalesce(t.late,0) AS late,coalesce(t.free,0) AS free FROM members m LEFT JOIN totals t ON t.circle=m.circle GROUP BY m.circle",buenosAiresDay()),
    all<{circle:string,alias:string}>("SELECT circle,alias FROM members WHERE uid=?",uid),
-   all<{topic:string,participants:number}>(
-    "SELECT topic,COUNT(*) AS participants FROM (SELECT shared_topic AS topic,uid FROM wishes WHERE shared_topic IS NOT NULL UNION SELECT topic,uid FROM topic_connections WHERE consent_version>=3) GROUP BY topic"),
+   mural(),
    all<{id:string,name:string,why:string}>("SELECT id,name,why FROM ai_topics"),
    connections()
   ]);
@@ -74,7 +92,6 @@ export function service(db:D1Database, actor: Actor, {previewExamples=false,allo
   const topicPaused=(k:string)=>!!setting("t:"+k)?.paused;
   const {wishes:grouped,topics:choices}=partition(mine,active,topicPaused,aiTopics);
   const wishes=grouped.map((w,i)=>({...w,sharedTopic:mine[i].sharedTopic,aiPending:!!mine[i].aiPending}));
-  const totals=visibleTotals(contributions,topicPaused,aiTopics);
   if(facilitator)for(const r of real)if(!choices.some(t=>t.id===r.topic))choices.push({id:r.topic,name:r.title,why:"revisar una propuesta compartida",paused:!!setting("t:"+r.topic)?.paused});
   // Only the server can enable fictional circles in development. Old memberships stay accessible.
   const legacy=demos.filter(d=>(previewExamples||joined.some(m=>m.circle===d.id))&&!real.some(c=>c.id===d.id));
@@ -312,7 +329,7 @@ export function service(db:D1Database, actor: Actor, {previewExamples=false,allo
   }else reject("Acción desconocida.",400);
   return c
  }
- return {snapshot,mutate,room,connections};
+ return {snapshot,mutate,room,connections,mural};
 }
 export type State=Awaited<ReturnType<ReturnType<typeof service>["snapshot"]>>;
 export type CircleView=State["circles"][number];

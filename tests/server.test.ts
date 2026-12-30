@@ -16,6 +16,47 @@ function world(){
  return {a:actor("actor-1"),b:actor("actor-2"),f:actor("admin",true),actor,sqlite,db}
 }
 const join={op:"join",id:"cafe",alias:"Luna",accept:true};
+test("El mural no usa la demo ni deseos privados, y vuelve a vacío al retirar el último aporte",async()=>{
+ const {db,sqlite,a,b,f}=world();
+ const fixtures=()=>sqlite.prepare("SELECT COUNT(*) AS n FROM brindis_mock_wishes").get()?.n;
+ const demoSize=fixtures();
+ assert.ok(Number(demoSize)>0);
+ const expected=async(n:number)=>{
+  const counts=n?[{id:"typescript",name:"JavaScript y TypeScript",count:n}]:[];
+  assert.deepEqual(await b.mural(),counts);
+  assert.deepEqual((await b.snapshot()).totals,counts);
+ };
+ await expected(0);
+ await a.mutate({op:"add",body:"Practicar inglés",share:false});
+ await expected(0);
+ await a.mutate({op:"add",body:"Aprender TypeScript",share:true});
+ await expected(1);
+ await a.mutate({op:"add",body:"Mejorar JavaScript",share:true});
+ await expected(1);
+ const peer=service(db,{uid:"actor-2",facilitator:false,email:"peer@example.test"});
+ await peer.mutate({op:"connect",topic:"typescript",accept:true,scope:"personal-organizer-and-mural"});
+ await expected(2);
+ await f.mutate({op:"moderate",kind:"topic",id:"typescript",paused:true});
+ await expected(0);
+ await f.mutate({op:"moderate",kind:"topic",id:"typescript",paused:false});
+ await expected(2);
+ await a.mutate({op:"retract",topic:"typescript"});
+ await expected(1);
+ await peer.mutate({op:"disconnect",topic:"typescript"});
+ await expected(0);
+ assert.equal((await a.snapshot()).wishes.length,3);
+ assert.equal((await b.snapshot()).wishes.length,0);
+ assert.equal(fixtures(),demoSize);
+});
+test("La actualización del mural no depende de tablas de demostración ni admite etiquetas simuladas",async()=>{
+ const {sqlite,a}=world();
+ sqlite.exec("DROP TABLE brindis_mock_wishes");
+ sqlite.exec("INSERT INTO ai_topics(id,name,why) VALUES('ai-demo-art','Ficción','Muestra')");
+ sqlite.exec("INSERT INTO topic_connections(topic,uid,email,cohort,joined_at,consent_version) VALUES('ai-demo-art','mock','mock@example.test',1,1,3)");
+ assert.deepEqual(await a.mural(),[]);
+ await a.mutate({op:"add",body:"Aprender Python",share:true});
+ assert.deepEqual(await a.mural(),[{id:"python",name:"Programar en Python",count:1}]);
+});
 test('Guardar con aporte automático clasifica y cuenta solo el tema anónimo',async()=>{
  const {a,b}=world();
  await a.mutate({op:"add",body:"Aprender TypeScript",share:true});
@@ -429,7 +470,7 @@ test("Five separate verified test accounts: save and join automatically; shared 
  await d.mutate({...save,body:"Aprender React",share:false});
  assert.equal((await d.connections()).length,0);
  await e.mutate({...save,body:"Aprender a reparar relojes",aiReview:true});
- let pending=(await e.snapshot()).wishes[0];assert.ok(pending.aiPending);
+ const pending=(await e.snapshot()).wishes[0];assert.ok(pending.aiPending);
  assert.equal((await e.connections()).length,0);
  sqlite.prepare("INSERT INTO ai_topics(id,name,why) VALUES(?,?,?)").run("ai-relojes","Relojeria","aprender");
  sqlite.prepare("UPDATE wishes SET ai_topic=?,shared_topic=?,ai_reviewed_at=? WHERE id=?").run("ai-relojes","ai-relojes",Date.now(),pending.id);

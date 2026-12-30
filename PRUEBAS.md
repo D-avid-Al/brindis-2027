@@ -2,23 +2,20 @@
 
 ## En un minuto
 
-Recorrido vigente: guardar dos deseos similares con el aporte automático activado; comprobar que el mural los agrupa en un tema y cuenta una sola persona. Desactivar el aporte antes de guardar otro deseo, comprobar que queda privado, y probar una frase ambigua o sensible. La lista de deseos permite retirar aportes. El recorrido de círculos de la versión anterior ya no se ofrece en la interfaz; sus pruebas históricas siguen comprobando que no se alteren datos previos.
+Para verificar aportes usá una base de prueba aislada con dos cuentas ficticias. Nunca cargues ejemplos en la base real. La ruta principal de Vercel requiere Firebase y D1. La simulación está rotulada en `/demo` y `/demo?modo=interactivo#deseos`. El enlace anterior `/?demo=1` redirige a esta última ruta.
 
-Usá solo datos ficticios. La vista previa local de Sites ofrece una identidad simulada. El acceso real requiere el proveedor configurado para ese entorno.
+1. Elegí **Entrar** y recorré los tres pasos o elegí **Saltar**. Podés repetirlos con **Guía**. Si aún no hay aportes, el mural muestra un mensaje de espera sin ejemplos ni totales.
+2. Guardá «Cultivar tomates en el balcón» con **Guardar en privado**. Comprobá que quede en **Mis deseos** al recargar y que el mural siga vacío en ambas cuentas.
+3. Desde la primera cuenta, usá **Solo sumar al mural** con «Quiero soltarme hablando inglés» y «Tener más fluidez en las calls en inglés». El tema cuenta una persona. La otra cuenta debe ver el tema, sin frases ni nombres, al volver a la pestaña o tras 20 segundos en primer plano.
+4. Sumate desde la segunda cuenta con consentimiento para el mural. El mismo tema pasa a dos personas. Retirá los aportes y la adhesión en la base de prueba. Comprobá que el mural vuelva a quedar vacío y los deseos privados sigan intactos.
+5. Abrí la demo. Sus aportes ficticios y las acciones de esa pestaña no deben aparecer en la aplicación real.
 
-1. Elegí **Entrar**. En la primera visita recorré los tres pasos o elegí **Saltar**. Usá **Guía** para repetirlos. Probá las flechas, Tab y Escape. Al cerrarla, el borrador o el alias que estabas editando deben seguir ahí.
-2. Guardá «Quiero soltarme hablando inglés» y «Tener más fluidez en las calls en inglés». Probá también «Cultivar tomates en el balcón». En **Mis deseos** hay dos de inglés y uno de huerta. Al guardar, el mural queda igual.
-3. Elegí **Sumar «Hablar inglés» al mural** en un deseo o **Sumar al mural** junto al tema en **Mis deseos**. La etiqueta cuenta una vez por persona. Probá editar el deseo aportado y después borrarlo. Una edición real retira su aporte y el nuevo texto queda privado. «Tener tiempo para lo que importa», «Quiero correr y nadar» y «No tengo ganas de nadar» quedan sin sugerencia.
-4. En el ejemplo **Café en inglés**, **Conocer el círculo** permite revisar el objetivo y el alias. Cambiar el alias anula la aceptación anterior. **Seguir por mi cuenta** no incorpora a nadie.
-5. Para probar el plan, aceptá compartir el alias y elegí **Confirmar y sumarme**. Usá la idea sugerida, marcá **Me encargo**, agregá un paso y completalo. Recargá para comprobar la fecha, el estado y la persona responsable.
-6. Para retirar los datos de prueba, borrá tus propios mensajes y pasos, salí del círculo y eliminá tus deseos. Salir quita tu alias y tus mensajes. Si quedan otras personas, los pasos del grupo permanecen sin atribución a quien salió.
-
-La portada usa el video horizontal de Antigravity y su primer fotograma con el mismo encuadre como fondo de carga. En vertical estrecho y con movimiento reducido se conserva el encuadre estático. El botón **Probar medianoche** solo está disponible en desarrollo y no cambia el reloj del servidor.
+La portada conserva el video de Antigravity y el encuadre estático para vertical o movimiento reducido. Antes de medianoche solo ofrece **Entrar**. Comprobá la transición con el reloj simulado en pruebas. En la aplicación solo la confirma el servidor.
 
 ## Revisión visual
 
-- Repetí la entrada desde la portada en escritorio y a 390 px. Con el campo vacío, **Dame ideas** abre sugerencias. Elegir una deja la frase lista para editar. En desarrollo, **Ejemplos ficticios** abre los casos de prueba.
-- Con varios temas, verificá que la cantidad de personas figure junto a cada intención. Si hay más de cinco temas, expandí la lista. El foco pasa al sexto y vuelve al tema elegido al regresar desde su recomendación.
+- Repetí la entrada desde la portada en escritorio y a 390 px. Con el campo vacío, **Dame ideas** abre sugerencias. Elegir una deja la frase lista para editar. El banco de ejemplos queda limitado a la demo interactiva en desarrollo.
+- Con varios temas, verificá que la cantidad de personas figure junto a cada intención. Si hay más de 18 temas, expandí la lista. El foco pasa al siguiente y vuelve al tema elegido al regresar desde su recomendación.
 - Abrí una dirección de prueba de un círculo inaccesible. La alerta ofrece volver a escribir sin revelar detalles del grupo.
 
 ## Alcance

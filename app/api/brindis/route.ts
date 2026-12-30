@@ -14,9 +14,17 @@ async function request(req:Request){
   const db=configuredD1();
   if(!db)return send({error:"La base todavía no está disponible."},503);
   const facilitator=!!process.env.BRINDIS_FACILITATOR_EMAIL && user.email.toLowerCase()===process.env.BRINDIS_FACILITATOR_EMAIL.trim().toLowerCase();
-  const api=service(db,{uid:user.userId,facilitator,email:user.email},{previewExamples:process.env.NODE_ENV==="development",allowAutomaticChat:false,reviewWish:configuredWishReviewer()});
-  if(req.method==="GET"&&new URL(req.url).searchParams.get("connections")==="1")return send({connections:await api.connections()});
-  let id=new URL(req.url).searchParams.get("circle");
+  const api=service(db,{uid:user.userId,facilitator,email:user.email},{allowAutomaticChat:false,reviewWish:configuredWishReviewer()});
+  const query=new URL(req.url).searchParams;
+  if(req.method==="GET"){
+   const groups=query.get("connections")==="1";
+   const wall=query.get("mural")==="1";
+   if(groups||wall){
+    const [totals,connections]=await Promise.all([wall?api.mural():undefined,groups?api.connections():undefined]);
+    return send({totals,connections});
+   }
+  }
+  let id=query.get("circle");
   if(req.method==="POST"){
    if(!req.headers.get("content-type")?.startsWith("application/json")||req.headers.get("x-brindis")!=="1"||req.headers.get("sec-fetch-site")==="cross-site")return send({error:"Solicitud no permitida."},403);
    const text=await req.text();if(text.length>4096)return send({error:"Texto demasiado largo."},413);

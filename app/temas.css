@@ -553,10 +553,6 @@
   .cinema.cover .opening {
     padding-bottom: max(4rem, 25dvh);
   }
-  .cinema .opening .cierre-tester {
-    left: max(14px, env(safe-area-inset-left));
-    bottom: max(12px, env(safe-area-inset-bottom));
-  }
 }
 @media (prefers-reduced-motion: no-preference) {
   .st-poster img {

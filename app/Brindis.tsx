@@ -9,6 +9,7 @@ import {
   LockKeyhole,
   RefreshCw,
 } from "lucide-react";
+import Link from "next/link";
 import type { State, Room } from "../lib/service";
 import { labelFor, type TopicTotal } from "../lib/temas";
 import { Context, useBrindis, type Screen, type Modal } from "./shared";
@@ -61,8 +62,7 @@ function PortadaVideo() {
 }
 
 type Stage = "cover" | "app";
-const tutorialKey = "brindis:tutorial:temas-v2";
-function seen() {
+function seen(tutorialKey: string) {
   try {
     return localStorage.getItem(tutorialKey) === "done";
   } catch {
@@ -125,7 +125,8 @@ function Top({ replay, cover, logOut }: { replay: () => void; cover: () => void;
   );
 }
 
-export default function Brindis({ tester = false, showcase = false, aiEnabled=false, customMail=false, chatAutoPublic=false, mockTotals, signIn }: { tester?: boolean; showcase?:boolean; aiEnabled?:boolean; customMail?:boolean; chatAutoPublic?:boolean; mockTotals?:TopicTotal[]; signIn: BrindisAuth }) {
+export default function Brindis({ showcase = false, aiEnabled=false, customMail=false, chatAutoPublic=false, mockTotals, signIn }: { showcase?:boolean; aiEnabled?:boolean; customMail?:boolean; chatAutoPublic?:boolean; mockTotals?:TopicTotal[]; signIn: BrindisAuth }) {
+  const tutorialKey = "brindis:tutorial:temas-v2" + (showcase ? ":demo" : "");
   const firebase = !showcase && signIn.mode === "firebase" ? signIn.options : null;
   const sessionVersion = useRef(0);
   const [stage, stageTo] = useState<Stage>("cover");
@@ -145,7 +146,7 @@ export default function Brindis({ tester = false, showcase = false, aiEnabled=fa
   const [toast, message] = useState("");
   const locked = useRef(false);
   const requestVersion = useRef(0);
-  const connectionReading = useRef(false);
+  const sharedReading = useRef(false);
   const timer = useRef<ReturnType<typeof setTimeout> | undefined>(undefined);
   const transitionTimer = useRef<ReturnType<typeof setTimeout> | undefined>(undefined);
   const pyroTimer = useRef<ReturnType<typeof setTimeout> | undefined>(undefined);
@@ -303,7 +304,7 @@ export default function Brindis({ tester = false, showcase = false, aiEnabled=fa
 
   function enterImmediate() {
     setLeavingCover(false);
-    if (!guided.current && !seen()) setGuideOpen(true);
+    if (!guided.current && !seen(tutorialKey)) setGuideOpen(true);
     stageTo("app");
     screenTo("home");
     resultTo("");
@@ -365,7 +366,7 @@ export default function Brindis({ tester = false, showcase = false, aiEnabled=fa
       return;
     }
     stageTo("app");
-    if (h === "#deseos" && !guided.current && !seen()) setGuideOpen(true);
+    if (h === "#deseos" && !guided.current && !seen(tutorialKey)) setGuideOpen(true);
     if (firebase && new URL(location.href).searchParams.get("brindis-login") === "1") {
       set(undefined);
       open(null);
@@ -443,32 +444,70 @@ export default function Brindis({ tester = false, showcase = false, aiEnabled=fa
     return () => { mounted = false; unsub?.(); };
   }, [firebase]);
 
-  // Poll only memberships in an authenticated, visible page; no loading lock or form resets.
-  const pollConnections = useEffectEvent(async () => {
-    if (!firebase || showcase || stage !== "app" || !data?.connections.length || locked.current || connectionReading.current || document.visibilityState !== "visible") return;
-    const version=sessionVersion.current, operation=requestVersion.current;
-    connectionReading.current=true;
+  // An empty wall also needs updates. Poll only aggregates and the user's
+  // existing memberships. Never replace a draft or a more recent mutation.
+  const hasConnections = !!data?.connections.length;
+  const showWall = !!data && screen === "home";
+  const pollShared = useEffectEvent(async () => {
+    if (!firebase || showcase || stage !== "app" || !data || (!showWall && !hasConnections)
+        || locked.current || sharedReading.current || document.visibilityState !== "visible") return;
+    const version = sessionVersion.current, operation = requestVersion.current;
+    const query = new URLSearchParams();
+    if (showWall) query.set("mural", "1");
+    if (hasConnections) query.set("connections", "1");
+    sharedReading.current = true;
     try {
-      const {firebaseAuth}=await import("../lib/firebase-browser");
-      const auth=firebaseAuth(firebase);await auth.authStateReady();
-      const token=await auth.currentUser?.getIdToken();
-      if(!token)return;
-      const response=await fetch("/api/brindis?connections=1",{headers:{Authorization:"Bearer "+token},cache:"no-store",signal:AbortSignal.timeout(10000)});
-      if(!response.ok)return;
-      const payload=await response.json() as {connections:State["connections"]};
-      if(version!==sessionVersion.current||operation!==requestVersion.current||locked.current||!Array.isArray(payload.connections))return;
-      set(previous=>previous?{...previous,connections:payload.connections}:previous);
-    }catch{}finally{connectionReading.current=false}
+      const { firebaseAuth } = await import("../lib/firebase-browser");
+      const auth = firebaseAuth(firebase);
+      await auth.authStateReady();
+      const token = await auth.currentUser?.getIdToken();
+      if (!token || version !== sessionVersion.current || operation !== requestVersion.current) return;
+      const response = await fetch("/api/brindis?" + query, {
+        headers: { Authorization: "Bearer " + token },
+        cache: "no-store",
+        signal: AbortSignal.timeout(10000),
+      });
+      if (!response.ok) return;
+      const payload = await response.json() as Partial<Pick<State, "connections" | "totals">>;
+      if (version !== sessionVersion.current || operation !== requestVersion.current || locked.current) return;
+      set(previous => {
+        if (!previous) return previous;
+        const connections = Array.isArray(payload.connections) ? payload.connections : previous.connections;
+        const totals = Array.isArray(payload.totals) ? payload.totals : previous.totals;
+        const same = totals.length === previous.totals.length && totals.every((t, i) => {
+          const old = previous.totals[i];
+          return t.id === old.id && t.name === old.name && t.count === old.count;
+        });
+        if (same) return connections === previous.connections ? previous : { ...previous, connections };
+        // A previously unseen approved AI label must be usable on first click.
+        const topics = [...previous.topics];
+        for (const { id, name } of totals) {
+          const i = topics.findIndex(t => t.id === id);
+          if (i < 0) topics.push({ id, name, why: "Tema compartido en el mural", paused: false });
+          else if (topics[i].paused || (topics[i].name !== name && id.startsWith("ai-"))) {
+            topics[i] = { ...topics[i], name, paused: false };
+          }
+        }
+        return { ...previous, topics, totals, connections };
+      });
+    } catch {
+      // Keep the last confirmed view while offline. Manual refresh still reports errors.
+    } finally {
+      sharedReading.current = false;
+    }
   });
-  const hasConnections=!!data?.connections.length;
-  useEffect(()=>{
-    if(!firebase||showcase||stage!=="app"||!hasConnections)return;
-    const check=()=>void pollConnections();
-    const interval=window.setInterval(check,20000);
-    window.addEventListener("focus",check);
-    document.addEventListener("visibilitychange",check);
-    return ()=>{window.clearInterval(interval);window.removeEventListener("focus",check);document.removeEventListener("visibilitychange",check)};
-  },[firebase,showcase,stage,hasConnections]);
+  useEffect(() => {
+    if (!firebase || showcase || stage !== "app" || (!showWall && !hasConnections)) return;
+    const check = () => void pollShared();
+    const interval = window.setInterval(check, 20000);
+    window.addEventListener("focus", check);
+    document.addEventListener("visibilitychange", check);
+    return () => {
+      window.clearInterval(interval);
+      window.removeEventListener("focus", check);
+      document.removeEventListener("visibilitychange", check);
+    };
+  }, [firebase, showcase, stage, hasConnections, showWall]);
 
   async function logOut() {
     if (!firebase || locked.current) return;
@@ -489,7 +528,7 @@ export default function Brindis({ tester = false, showcase = false, aiEnabled=fa
     if(signedOut)cover();
   }
 
-  function go(area: Screen, id?: string) {
+  function go(area: Screen) {
     if (locked.current) return;
     if (area === "room" || area === "browse") switchTo("home");
     else switchTo(area);
@@ -568,7 +607,7 @@ export default function Brindis({ tester = false, showcase = false, aiEnabled=fa
             <Fireworks active={stage === "cover" && !leavingCover} fading={fadingPyro} />
           </div>
           {stage === "cover" ? (
-            <Portada enter={enter} leaving={leavingCover} tester={tester} />
+            <Portada enter={enter} leaving={leavingCover} />
           ) : data ? (
             <div className="writer">
               <Top
@@ -576,13 +615,13 @@ export default function Brindis({ tester = false, showcase = false, aiEnabled=fa
                 cover={cover}
                 logOut={firebase ? () => show({kind:"logout"}) : undefined}
               />
-              {showcase && <div className="showcase-disclaimer" role="status">{mockTotals?`Simulación · ${mockTotals.reduce((n,t)=>n+t.count,0)} aportes ficticios. Tus pruebas quedan en esta pestaña y no afectan el mural real.`:"Modo demo · Los deseos de prueba se guardan solo en esta pestaña; no se comparten online."} {mockTotals&&<a href="/" style={{color:"inherit",textDecoration:"underline"}}>Volver a la app real</a>}</div>}
+              {showcase && <div className="showcase-disclaimer" role="status">{mockTotals?`Simulación · ${mockTotals.reduce((n,t)=>n+t.count,0)} aportes ficticios. Tus pruebas quedan en esta pestaña y no afectan el mural real.`:"Modo demo · Los deseos de prueba se guardan solo en esta pestaña; no se comparten online."} {mockTotals&&<Link href="/" prefetch={false} style={{color:"inherit",textDecoration:"underline"}}>Volver a la app real</Link>}</div>}
               <Deseo
                 guiding={guideOpen}
                 value={value}
                 type={type}
                 result={result}
-                tester={tester}
+                tester={showcase && process.env.NODE_ENV === "development"}
                 aiEnabled={aiEnabled&&(!showcase||!!mockTotals)}
                 replay={replayGuide}
                 select={(id) => {

@@ -364,7 +364,7 @@ export function Deseo({
           </div>
         </section>
       )}
-      <Mural hidden={!normalHome} preview={tester} choose={chooseTopic} />
+      <Mural hidden={!normalHome} choose={chooseTopic} />
       {normalHome && recent.length > 0 && (
         <div className="st-aux">
           <details className="constellation st-recent" ref={recents}>
