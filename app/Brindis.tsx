@@ -677,11 +677,6 @@ export default function Brindis({ showcase = false, aiEnabled=false, customMail=
               <WishList />
             )}
           </div>
-          <footer className="wrap foot">
-            <span>
-              <LockKeyhole /> Prototipo privado · No es un lanzamiento oficial de TELUS Digital
-            </span>
-          </footer>
         </>
       )}
     </main>
