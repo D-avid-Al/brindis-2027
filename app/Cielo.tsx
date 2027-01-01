@@ -58,8 +58,8 @@ export function Portada({
     setScene(p=>p??{early:true,id:++seq.current});
    }
   },[started,units]);
-  if(scene&&!leaving)return <Cierre key={scene.id} mode="live" early={scene.early} started={started} enter={enter}
-   back={()=>setScene(null)} replay={()=>setScene(p=>p?{...p,early:false,id:++seq.current}:p)}/>;
+  if(scene&&!leaving)return <Cierre key={scene.id} early={scene.early} started={started} enter={enter}
+   back={()=>setScene(null)}/>;
   const labels = ["Días", "Horas", "Min", "Seg"];
 
   return (

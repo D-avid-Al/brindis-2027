@@ -346,3 +346,30 @@ body:has(.cinema){background:#090e24}
 
 @media(max-width:440px){.mock-typing{white-space:normal;border-right:0;animation:none}}
 @media(prefers-reduced-motion:reduce){.anim-step,.mock-typing,.mock-send-pulse,.lab-panel{animation:none}.mock-typing{border-right:0}}
+
+/* 2027: a single cinematic celebration, no development controls. */
+.cinema:has(.cierre-fiesta)>.sky,.cinema:has(.cierre-fotos)>.sky{visibility:hidden}
+.cierre-fotos{background:#160b26;min-height:100dvh;isolation:isolate}
+.medianoche-video{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;z-index:-3}
+.medianoche-preload{display:none}
+.medianoche-skip{position:absolute;bottom:max(20px,env(safe-area-inset-bottom));right:max(20px,env(safe-area-inset-right));border:1px solid #fff4da80;color:#fff4da;background:#130a25d9;border-radius:99px;padding:12px 16px;display:flex;gap:9px;align-items:center;font:600 .83rem var(--ui);min-height:44px;z-index:5}.medianoche-skip svg{width:17px}
+.cierre-fiesta{background:radial-gradient(ellipse at 50% 44%,#170c31a3 0%,#170c3140 50%,#0f081d99 100%),linear-gradient(180deg,#14092544,#170b2a21 55%,#10081dec),url('/avenida-hiperlapso.webp') 62% 64%/cover no-repeat;padding:clamp(82px,12dvh,120px) 16px clamp(30px,8dvh,78px);min-height:100dvh}
+.cierre-fiesta>.pyro{z-index:-1;pointer-events:none}
+.celebration-brand{position:absolute;top:max(22px,env(safe-area-inset-top));left:max(22px,env(safe-area-inset-left));right:max(22px,env(safe-area-inset-right));display:flex;align-items:center;gap:.5rem;font:650 .92rem var(--ui);color:#fff4e1;z-index:2}
+.celebration-brand>span:last-child{margin-left:auto;font-weight:450;font-size:.8rem;color:#e9dafa}
+.cierre-fiesta .cierre-saludo{position:relative;width:min(96%,58rem);padding:0;display:flex;flex-direction:column;align-items:center;z-index:2}
+.cierre-fiesta .cierre-eyebrow{font:500 clamp(1.4rem,4vw,3rem)/1.2 var(--display);color:#dffbb4;letter-spacing:0;margin:0 0 .1rem;text-shadow:0 0 24px #20102e}
+.cierre-fiesta .cierre-feliz{position:relative;outline:none;line-height:1;margin:0;isolation:isolate}
+.cierre-fiesta .cierre-ano{display:block;font:700 clamp(6.1rem,min(27vw,34dvh),17rem)/.95 var(--hero);letter-spacing:-.074em;text-indent:-.05em;margin:.25rem 0 .55rem;background:linear-gradient(170deg,#fffdf0 10%,#ffebac 56%,#e5ffc4 93%);background-clip:text;-webkit-background-clip:text;color:transparent;filter:drop-shadow(0 7px 25px #0c031e) drop-shadow(0 0 18px #d1f69d50);text-shadow:none}
+.year-spark{position:absolute;right:-.055em;top:0;color:#fffcdb;font:400 clamp(1.5rem,6vw,3rem)/1 var(--ui);text-shadow:0 0 20px #e9fdb2;animation:year-spark 4s ease-out both}
+@keyframes year-spark{0%{scale:.1;opacity:0}25%{scale:1.1;opacity:1}100%{scale:.85;opacity:1}}
+.cierre-fiesta .cierre-message{font:450 clamp(1.02rem,2.5vw,1.38rem)/1.4 var(--ui);letter-spacing:0;color:#fff1ff;text-wrap:balance;margin:0 auto 1.0rem;text-shadow:0 2px 10px #15081f}
+.cinema .cierre-fiesta .cierre-cta{display:inline-flex;align-items:center;gap:.7rem;justify-content:center;background:#dfffbd;color:#231431;border:1px solid #f2ffdf;border-radius:99px;min-height:54px;font-weight:700;box-shadow:0 8px 28px #09061180;text-shadow:none;margin:.4rem 0 .65rem}
+.cierre-fiesta .wr-replay{display:inline-flex;align-items:center;justify-content:center;gap:.4rem;background:none;border:0;color:#f7eaff;font-size:.88rem;padding:9px 14px;min-height:44px;margin:auto}
+.cierre-fiesta .wr-replay svg{width:17px;height:17px}
+.year-confetti{position:absolute;inset:0;overflow:hidden;pointer-events:none;z-index:0}
+.year-confetti i{position:absolute;top:-5%;border-radius:1px;opacity:.75;animation:year-fall 7s cubic-bezier(.2,.65,.55,1) both;transform:translateY(-20vh)}
+@keyframes year-fall{0%{transform:translate(-20px,-8vh) rotate(0);opacity:0}12%{opacity:.76}80%{opacity:.7}100%{transform:translate(45px,115vh) rotate(600deg);opacity:0}}
+@media(max-width:420px){.celebration-brand{left:17px;right:17px}.cierre-fiesta .cierre-ano{font-size:clamp(5.8rem,28vw,8rem)}.cierre-fiesta .cierre-message{max-width:18rem}}
+@media(max-height:500px) and (orientation:landscape){.cierre-fiesta{padding:60px 16px 20px}.cierre-fiesta .cierre-ano{font-size:clamp(5rem,25dvh,7rem)}}
+@media(prefers-reduced-motion:reduce){.year-confetti,.medianoche-video{display:none}.cierre-fiesta *{animation:none!important;transition:none!important}}

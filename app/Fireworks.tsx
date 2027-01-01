@@ -392,6 +392,11 @@ const pattern = rawPattern.map(([x, y, r, p, delay, style], i) => ({
 }));
 
 // Instante sereno y luminoso para quienes eligen movimiento reducido.
+const finalePattern = [...pattern, ...pattern.map((s,i)=>{
+  const style:Style = i%3===0?"chrysanthemum":i%3===1?"peony":"willow";
+  return {...s,x:Math.max(.08,Math.min(.92,1-s.x+(i%2?.07:-.07))),y:Math.min(.48,s.y+.09),r:s.r*.88,p:(s.p+2)%palette.length,delay:(s.delay+.46+(i%3)*.17)%CYCLE,style,isShape:false,particles:makeShower(i+pattern.length,style)};
+})];
+
 const STATIC_SHELLS: { index: number; age: number }[] = [
   { index: 0, age: 0.72 },
   { index: 2, age: 0.78 }, // TELUS oficial en reposo
@@ -402,9 +407,13 @@ const STATIC_SHELLS: { index: number; age: number }[] = [
 export default function Fireworks({
   active,
   fading = false,
+  finale = false,
+  still = false,
 }: {
   active: boolean;
   fading?: boolean;
+  finale?: boolean;
+  still?: boolean;
 }) {
   const canvas = useRef<HTMLCanvasElement>(null);
 
@@ -660,7 +669,7 @@ export default function Fireworks({
       ctx.lineCap = "round";
       ctx.globalCompositeOperation = "lighter";
 
-      if (prefs.matches) {
+      if (prefs.matches || still) {
         for (const item of STATIC_SHELLS) {
           drawShell(item.index, pattern[item.index], item.age, true);
         }
@@ -668,14 +677,14 @@ export default function Fireworks({
       }
 
       const shifted = t + 0.55;
-      for (const [idx, s] of pattern.entries()) {
+      for (const [idx, s] of (finale?finalePattern:pattern).entries()) {
         const age = (shifted + s.delay + CYCLE) % CYCLE;
         drawShell(idx, s, age, false);
       }
     }
 
     function loop(now: number) {
-      if (document.hidden || prefs.matches) return;
+      if (document.hidden || prefs.matches || still) return;
       if (now - last > (narrow ? 38 : 30)) {
         draw((now - start) / 1000);
         last = now;
@@ -700,7 +709,7 @@ export default function Fireworks({
       ctx.setTransform(scale, 0, 0, scale, 0, 0);
       start = performance.now();
       draw(0.2);
-      if (!prefs.matches) frame = requestAnimationFrame(loop);
+      if (!prefs.matches && !still) frame = requestAnimationFrame(loop);
     }
 
     const obs = new ResizeObserver(restart);
@@ -715,7 +724,7 @@ export default function Fireworks({
       document.removeEventListener("visibilitychange", restart);
       obs.disconnect();
     };
-  }, [active, fading]);
+  }, [active, fading, finale, still]);
 
   if (!active && !fading) return null;
   return (
